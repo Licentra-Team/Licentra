@@ -236,19 +236,8 @@ const Dashboard = () => {
     <div className="fade-in" style={{ paddingBottom: '3rem' }}>
       
       {/* Hero Banner */}
-      <div className="animate-up" style={{ 
-        background: 'var(--navbar-bg)', 
-        color: 'white', 
-        borderRadius: 'var(--border-radius-lg)', 
-        padding: '2rem 3rem',
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: '2rem',
-        position: 'relative',
-        overflow: 'hidden'
-      }}>
-        <div style={{ flex: 1, zIndex: 1, paddingRight: '2rem' }}>
+      <div className="hero-banner animate-up">
+        <div className="hero-content">
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', padding: '0.4rem 1rem', borderRadius: '30px', fontSize: '0.75rem', fontWeight: 'bold', marginBottom: '1.5rem', letterSpacing: '1px', backdropFilter: 'blur(10px)', boxShadow: '0 4px 15px rgba(0,0,0,0.1)' }}>
             <span style={{width: '8px', height: '8px', background: '#4ade80', borderRadius: '50%', boxShadow: '0 0 10px #4ade80'}}></span>
             COMPLIANCE STATUS: ACTIVE
@@ -264,14 +253,7 @@ const Dashboard = () => {
           </Link>
         </div>
         
-        <div style={{ 
-          background: 'rgba(255,255,255,0.05)', 
-          border: '1px solid rgba(255,255,255,0.1)', 
-          borderRadius: '12px',
-          padding: '1.5rem',
-          width: '350px',
-          zIndex: 1
-        }}>
+        <div className="hero-side-panel">
           <h4 style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.6)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '1rem' }}>Licentra Live Insights</h4>
           <div style={{ marginBottom: '1rem' }}>
             <div style={{ fontWeight: 'bold', fontSize: '0.875rem' }}>✓ Employee Assignments</div>
@@ -289,7 +271,7 @@ const Dashboard = () => {
       </div>
 
       {/* Top Stats */}
-      <div className="animate-up" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1.5rem', marginBottom: '3rem' }}>
+      <div className="stats-grid animate-up">
         {topStats.map((stat, i) => {
           const CardInner = (
             <>
@@ -323,7 +305,7 @@ const Dashboard = () => {
       </div>
 
       {/* Analytics Charts */}
-      <div className="animate-up" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', marginBottom: '3rem' }}>
+      <div className="charts-grid animate-up">
         
         {/* Department Allocation Chart */}
         <div className="card" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column' }}>
@@ -394,7 +376,7 @@ const Dashboard = () => {
       {/* Trending Modules */}
       <div className="animate-up" style={{ marginBottom: '3rem' }}>
         <h3 style={{ fontSize: '0.875rem', textTransform: 'uppercase', color: 'var(--text-secondary)', letterSpacing: '1px', marginBottom: '1rem' }}>Trending Modules</h3>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '1rem' }}>
+        <div className="modules-grid">
           {trendingModules.map((module, i) => (
             <Link to={module.path} key={i} className="card" style={{ padding: '1.5rem 1rem', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '1rem', cursor: 'pointer', transition: 'transform 0.2s', textDecoration: 'none', color: 'inherit' }}>
               <div style={{ background: module.iconBg, color: module.iconColor, width: '48px', height: '48px', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.25rem' }}>
@@ -407,14 +389,14 @@ const Dashboard = () => {
       </div>
 
       {/* Bottom Section */}
-      <div className="animate-up" style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '1.5rem' }}>
+      <div className="bottom-grid animate-up">
         
         {/* Alerts */}
         <div className="card" style={{ overflow: 'hidden' }}>
           <div style={{ background: 'var(--accent-primary)', color: 'white', padding: '0.75rem 1.5rem', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             ⚠ Critical System Alerts
           </div>
-          <div style={{ padding: '2rem', display: 'flex', gap: '1.5rem' }}>
+          <div style={{ padding: '2rem', display: 'flex', gap: '1.5rem', flexWrap: 'wrap' }}>
             <button 
               onClick={() => navigate('/licenses?filter=expired')} 
               style={{ flex: 1, border: '1px solid #fecaca', background: '#fef2f2', borderRadius: '8px', padding: '1.5rem', display: 'flex', alignItems: 'center', gap: '1rem', cursor: 'pointer', transition: 'all 0.2s', outline: 'none' }}

@@ -255,7 +255,9 @@ const entityConfigs = {
 
 function App() {
   const { user } = useContext(AuthContext);
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(
+    typeof window !== 'undefined' ? window.innerWidth < 1024 : false
+  );
 
   return (
     <div className="app-container">
@@ -263,6 +265,12 @@ function App() {
       
       <div className={user ? "main-layout" : ""}>
         {user && <Sidebar isCollapsed={isSidebarCollapsed} />}
+        {user && (
+          <div 
+            className={`sidebar-overlay ${!isSidebarCollapsed ? 'visible' : ''}`} 
+            onClick={() => setIsSidebarCollapsed(true)}
+          />
+        )}
         
         <div className={`content-container ${isSidebarCollapsed ? 'collapsed' : ''}`} style={{ padding: user ? '2rem' : '0' }}>
           <Routes>
@@ -291,3 +299,4 @@ function App() {
 }
 
 export default App;
+
