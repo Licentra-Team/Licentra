@@ -278,16 +278,16 @@ function App() {
             
             {/* Protected Routes */}
             <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-            <Route path="/departments" element={<ProtectedRoute><CrudPage title="Departments" endpoint="/departments" config={entityConfigs.departments} /></ProtectedRoute>} />
-            <Route path="/employees" element={<ProtectedRoute><CrudPage title="Employees" config={entityConfigs.employees} /></ProtectedRoute>} />
-            <Route path="/software" element={<ProtectedRoute><CrudPage title="Software" config={entityConfigs.software} /></ProtectedRoute>} />
-            <Route path="/licenses" element={<ProtectedRoute allowedRoles={['admin', 'manager']}><CrudPage title="Licenses" config={entityConfigs.licenses} /></ProtectedRoute>} />
-            <Route path="/assignments" element={<ProtectedRoute allowedRoles={['admin', 'manager']}><CrudPage title="License Assignments" config={entityConfigs.assignments} /></ProtectedRoute>} />
-            <Route path="/vendors" element={<ProtectedRoute requiredRole="admin"><CrudPage title="Vendors" endpoint="/vendors" config={entityConfigs.vendors} /></ProtectedRoute>} />
-            <Route path="/roles" element={<ProtectedRoute requiredRole="admin"><CrudPage title="Roles" endpoint="/roles" config={entityConfigs.roles} /></ProtectedRoute>} />
-            <Route path="/users" element={<ProtectedRoute requiredRole="admin"><CrudPage title="Users" endpoint="/users" config={entityConfigs.users} /></ProtectedRoute>} />
-            <Route path="/assigned" element={<ProtectedRoute><CrudPage title="My Assigned Software" endpoint="/licenseassignment/my-assignments" config={entityConfigs.assigned} /></ProtectedRoute>} />
-            <Route path="/auditlogs" element={<ProtectedRoute requiredRole="admin"><CrudPage title="Security & Audit Logs" endpoint="/auditlog" config={entityConfigs.auditlogs} /></ProtectedRoute>} />
+            <Route path="/departments" element={<ProtectedRoute><CrudPage key="departments" title="Departments" endpoint="/departments" config={entityConfigs.departments} /></ProtectedRoute>} />
+            <Route path="/employees" element={<ProtectedRoute><CrudPage key="employees" title="Employees" config={entityConfigs.employees} /></ProtectedRoute>} />
+            <Route path="/software" element={<ProtectedRoute><CrudPage key="software" title="Software" config={entityConfigs.software} /></ProtectedRoute>} />
+            <Route path="/licenses" element={<ProtectedRoute allowedRoles={['admin', 'manager']}><CrudPage key="licenses" title="Licenses" config={entityConfigs.licenses} /></ProtectedRoute>} />
+            <Route path="/assignments" element={<ProtectedRoute allowedRoles={['admin', 'manager']}><CrudPage key="assignments" title="License Assignments" config={entityConfigs.assignments} /></ProtectedRoute>} />
+            <Route path="/vendors" element={<ProtectedRoute requiredRole="admin"><CrudPage key="vendors" title="Vendors" endpoint="/vendors" config={entityConfigs.vendors} /></ProtectedRoute>} />
+            <Route path="/roles" element={<ProtectedRoute requiredRole="admin"><CrudPage key="roles" title="Roles" endpoint="/roles" config={entityConfigs.roles} /></ProtectedRoute>} />
+            <Route path="/users" element={<ProtectedRoute requiredRole="admin"><CrudPage key="users" title="Users" endpoint="/users" config={entityConfigs.users} /></ProtectedRoute>} />
+            <Route path="/assigned" element={<ProtectedRoute><CrudPage key="assigned" title="My Assigned Software" endpoint="/licenseassignment/my-assignments" config={entityConfigs.assigned} /></ProtectedRoute>} />
+            <Route path="/auditlogs" element={<ProtectedRoute requiredRole="admin"><CrudPage key="auditlogs" title="Security & Audit Logs" endpoint="/auditlog" config={entityConfigs.auditlogs} /></ProtectedRoute>} />
             
             {/* Catch all */}
             <Route path="*" element={<Navigate to="/" replace />} />

@@ -34,9 +34,7 @@ api.interceptors.response.use(
     if (error.response && error.response.status === 401) {
       sessionStorage.removeItem('token');
       sessionStorage.removeItem('user');
-      if (window.location.pathname !== '/login') {
-        window.location.href = '/login';
-      }
+      window.dispatchEvent(new Event('auth:unauthorized'));
     }
     return Promise.reject(error);
   }

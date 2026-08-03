@@ -33,14 +33,14 @@ const CustomDropdown = ({ value, onChange, options, label, disabled = false, req
   const displayLabel = selectedOption ? (selectedOption[labelKey] || selectedOption.name || selectedOption[valueKey]) : `-- Select ${label} --`;
   const displayId = selectedOption ? selectedOption[valueKey] : '';
 
-  const filteredOptions = searchTerm.trim() === '' 
-    ? options 
+  const filteredOptions = searchTerm.trim() === ''
+    ? options
     : options.filter(opt => {
-        const label = String(opt[labelKey] || opt.name || opt[valueKey]).toLowerCase();
-        const id = String(opt[valueKey]).toLowerCase();
-        const search = searchTerm.toLowerCase();
-        return label.includes(search) || id.includes(search);
-      });
+      const label = String(opt[labelKey] || opt.name || opt[valueKey]).toLowerCase();
+      const id = String(opt[valueKey]).toLowerCase();
+      const search = searchTerm.toLowerCase();
+      return label.includes(search) || id.includes(search);
+    });
 
   return (
     <div ref={dropdownRef} style={{ position: 'relative', width: '100%' }}>
@@ -183,7 +183,7 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
   const userRole = user?.role?.toLowerCase() || '';
   const isAdmin = userRole.includes('admin');
   const isManager = userRole.includes('manager');
-  
+
   const location = useLocation();
   const endpoint = config?.endpoint || endpointProp;
   const predefinedColumns = config?.columns || columnsProp || [];
@@ -195,7 +195,7 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
   const [displayColumns, setDisplayColumns] = useState(predefinedColumns);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
-  
+
   // Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
@@ -209,15 +209,26 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
     fetchData();
   }, [endpoint, location.pathname, config]);
 
+  useEffect(() => {
+    if (isModalOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [isModalOpen]);
+
   const generateColumnsFromData = (items) => {
     if (predefinedColumns && predefinedColumns.length > 0) {
       return predefinedColumns;
     }
     if (items.length === 0) return predefinedColumns;
-    
+
     // Get all keys from the first item
     const allKeys = Object.keys(items[0]);
-    
+
     // Generate columns from all keys
     let generatedColumns = allKeys.map(key => ({
       key,
@@ -226,15 +237,15 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
         .replace(/^./, str => str.toUpperCase()) // Capitalize first letter
         .trim()
     }));
-    
+
     if (!isAdmin && !isManager) {
       generatedColumns = generatedColumns.filter(col => {
         const lowerKey = col.key.toLowerCase();
-        
+
         // Hide sensitive license columns from non-admins
         if (endpoint === '/license') {
           const hiddenLicenseKeys = [
-            'licensekey', 'licensetype', 'purchasedate', 
+            'licensekey', 'licensetype', 'purchasedate',
             'expirydate', 'purchasecost', 'seats', 'licensestatus'
           ];
           if (hiddenLicenseKeys.includes(lowerKey)) {
@@ -269,11 +280,11 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
       const resPayload = (response.data && response.data.data !== undefined) ? response.data.data : response.data;
       const items = Array.isArray(resPayload) ? resPayload : (resPayload ? [resPayload] : []);
       setData(items);
-      
+
       // Generate columns from all database fields
       const cols = generateColumnsFromData(items);
       setDisplayColumns(cols);
-      
+
       setLoading(false);
     } catch (error) {
       console.error(`Error fetching data for ${endpoint}:`, error);
@@ -525,12 +536,12 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
     // Apply license filter from query params (for licenses module)
     const queryParams = new URLSearchParams(location.search);
     const filter = queryParams.get('filter');
-    
+
     if (filter && endpoint === '/license') {
       const today = new Date();
       const thirtyDaysFromNow = new Date();
       thirtyDaysFromNow.setDate(today.getDate() + 30);
-      
+
       if (filter === 'expired') {
         result = result.filter(item => {
           if (!item.expiryDate) return false;
@@ -588,7 +599,7 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
       const expDate = new Date(item.expiryDate);
       const thirtyDaysFromNow = new Date();
       thirtyDaysFromNow.setDate(today.getDate() + 30);
-      
+
       if (expDate < today) {
         // Expired - red background & red left accent border
         return {
@@ -627,7 +638,7 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
       const minutes = String(d.getMinutes()).padStart(2, '0');
       const seconds = String(d.getSeconds()).padStart(2, '0');
       const formattedTime = `${hours}:${minutes}:${seconds}`;
-      
+
       return (
         <div style={{ lineHeight: '1.3' }}>
           <div>{formattedDate}</div>
@@ -860,70 +871,72 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="modal-form-grid">
-              {formFields.map(field => {
-                if (typeof field.hideIf === 'function' && field.hideIf(formData)) {
-                  return null;
-                }
-                const isRequired = typeof field.required === 'function' ? field.required(formData) : field.required;
-                const isDependentField = field.dependsOn && field.filterKey;
-                const parentValue = isDependentField ? formData[field.dependsOn] : null;
-                const isDisabled = isDependentField && !parentValue;
-                
-                let filteredOptions = optionsMap[field.name] || [];
-                if (isDependentField && parentValue && optionsMap[field.name]) {
-                  filteredOptions = optionsMap[field.name].filter(opt => 
-                    opt[field.filterKey] == parentValue
-                  );
-                }
+            <form onSubmit={handleSubmit} className="modal-form-container">
+              <div className="modal-form-grid">
+                {formFields.map(field => {
+                  if (typeof field.hideIf === 'function' && field.hideIf(formData)) {
+                    return null;
+                  }
+                  const isRequired = typeof field.required === 'function' ? field.required(formData) : field.required;
+                  const isDependentField = field.dependsOn && field.filterKey;
+                  const parentValue = isDependentField ? formData[field.dependsOn] : null;
+                  const isDisabled = isDependentField && !parentValue;
 
-                const isFullWidth = field.type === 'textarea' || field.fullWidth || field.name === 'licenseKey' || field.name === 'description' || field.name === 'notes';
-                
-                return (
-                  <div key={field.name} className={`modal-form-field ${isFullWidth ? 'full-width' : ''}`}>
-                    <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '600', color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>
-                      {field.label.toUpperCase()} {isRequired && '*'} {isDependentField && !parentValue && <span style={{color: 'var(--accent-primary)', fontSize: '0.75rem'}}>(Select {formFields.find(f => f.name === field.dependsOn)?.label} first)</span>}
-                    </label>
-                    {field.type === 'select' ? (
-                      field.options ? (
-                        <select
+                  let filteredOptions = optionsMap[field.name] || [];
+                  if (isDependentField && parentValue && optionsMap[field.name]) {
+                    filteredOptions = optionsMap[field.name].filter(opt =>
+                      opt[field.filterKey] == parentValue
+                    );
+                  }
+
+                  const isFullWidth = field.type === 'textarea' || field.fullWidth || field.name === 'licenseKey' || field.name === 'description' || field.name === 'notes';
+
+                  return (
+                    <div key={field.name} className={`modal-form-field ${isFullWidth ? 'full-width' : ''}`}>
+                      <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '600', color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>
+                        {field.label.toUpperCase()} {isRequired && '*'} {isDependentField && !parentValue && <span style={{ color: 'var(--accent-primary)', fontSize: '0.75rem' }}>(Select {formFields.find(f => f.name === field.dependsOn)?.label} first)</span>}
+                      </label>
+                      {field.type === 'select' ? (
+                        field.options ? (
+                          <select
+                            value={formData[field.name] !== undefined ? formData[field.name] : ''}
+                            onChange={(e) => handleInputChange(field.name, e.target.value)}
+                            required={isRequired}
+                            disabled={isDisabled}
+                            style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '8px', border: '1px solid var(--border-color)', background: isDisabled ? 'var(--bg-tertiary)' : 'var(--bg-main)', color: 'var(--text-primary)', fontSize: '0.9rem', opacity: isDisabled ? 0.6 : 1, cursor: isDisabled ? 'not-allowed' : 'pointer' }}
+                          >
+                            <option value="">-- Select {field.label} --</option>
+                            {field.options.map(opt => (
+                              <option key={typeof opt === 'object' ? opt.value : opt} value={typeof opt === 'object' ? opt.value : opt}>
+                                {typeof opt === 'object' ? opt.label : opt}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <CustomDropdown
+                            value={formData[field.name] !== undefined ? formData[field.name] : ''}
+                            onChange={(val) => handleInputChange(field.name, val)}
+                            options={filteredOptions}
+                            label={field.label}
+                            disabled={isDisabled}
+                            required={isRequired}
+                            labelKey={field.labelKey}
+                            valueKey={field.valueKey}
+                          />
+                        )
+                      ) : (
+                        <input
+                          type={field.type || 'text'}
                           value={formData[field.name] !== undefined ? formData[field.name] : ''}
                           onChange={(e) => handleInputChange(field.name, e.target.value)}
                           required={isRequired}
-                          disabled={isDisabled}
-                          style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '8px', border: '1px solid var(--border-color)', background: isDisabled ? 'var(--bg-tertiary)' : 'var(--bg-main)', color: 'var(--text-primary)', fontSize: '0.9rem', opacity: isDisabled ? 0.6 : 1, cursor: isDisabled ? 'not-allowed' : 'pointer' }}
-                        >
-                          <option value="">-- Select {field.label} --</option>
-                          {field.options.map(opt => (
-                            <option key={typeof opt === 'object' ? opt.value : opt} value={typeof opt === 'object' ? opt.value : opt}>
-                              {typeof opt === 'object' ? opt.label : opt}
-                            </option>
-                          ))}
-                        </select>
-                      ) : (
-                        <CustomDropdown
-                          value={formData[field.name] !== undefined ? formData[field.name] : ''}
-                          onChange={(val) => handleInputChange(field.name, val)}
-                          options={filteredOptions}
-                          label={field.label}
-                          disabled={isDisabled}
-                          required={isRequired}
-                          labelKey={field.labelKey}
-                          valueKey={field.valueKey}
+                          style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-main)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
                         />
-                      )
-                    ) : (
-                      <input
-                        type={field.type || 'text'}
-                        value={formData[field.name] !== undefined ? formData[field.name] : ''}
-                        onChange={(e) => handleInputChange(field.name, e.target.value)}
-                        required={isRequired}
-                        style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-main)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
-                      />
-                    )}
-                  </div>
-                );
-              })}
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
 
               <div className="modal-form-actions">
                 <button type="button" onClick={() => setIsModalOpen(false)} className="btn btn-secondary" style={{ minWidth: '110px' }}>

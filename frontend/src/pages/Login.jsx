@@ -70,62 +70,49 @@ const Login = () => {
       <div style={{ position: 'absolute', top: '-10%', left: '-5%', width: '500px', height: '500px', background: 'var(--accent-primary)', filter: 'blur(150px)', opacity: 0.15, borderRadius: '50%', zIndex: 0, animation: 'float 10s infinite alternate' }}></div>
       <div style={{ position: 'absolute', bottom: '-10%', right: '-5%', width: '600px', height: '600px', background: 'var(--navbar-bg)', filter: 'blur(150px)', opacity: 0.2, borderRadius: '50%', zIndex: 0, animation: 'float 12s infinite alternate-reverse' }}></div>
 
-      <div ref={formRef} className="card" style={{ 
-        width: '100%', 
-        maxWidth: '440px', 
-        padding: '3rem 2.5rem', 
-        zIndex: 1, 
-        background: 'rgba(255, 255, 255, 0.85)', 
-        backdropFilter: 'blur(20px)',
-        border: '1px solid rgba(255, 255, 255, 0.4)',
-        boxShadow: '0 25px 50px -12px rgba(11, 28, 60, 0.25)'
-      }}>
+      <div ref={formRef} className="card login-card">
         
         <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
-          <div style={{ background: 'var(--accent-gradient)', width: '48px', height: '48px', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', margin: '0 auto 1rem auto', fontSize: '1.5rem', fontWeight: 'bold', boxShadow: '0 10px 20px rgba(249, 115, 22, 0.3)' }}>L</div>
-          <h2 style={{ fontSize: '1.8rem', color: 'var(--navbar-bg)', marginBottom: '0.5rem' }}>Welcome to Licentra</h2>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Enter your credentials to access the hub.</p>
+          <div className="login-logo-badge">L</div>
+          <h2 className="login-title">Welcome to Licentra</h2>
+          <p className="login-subtitle">Enter your credentials to access the hub.</p>
         </div>
 
         {error && (
-          <div style={{ background: 'var(--danger-bg)', color: 'var(--danger-text)', padding: '0.75rem', borderRadius: 'var(--border-radius-sm)', marginBottom: '1.5rem', fontSize: '0.85rem', textAlign: 'center', border: '1px solid rgba(220, 38, 38, 0.2)' }}>
+          <div className="login-error-alert">
             {error}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-          <div>
-            <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '600', color: 'var(--text-secondary)', marginBottom: '0.5rem' }}>USERNAME</label>
+        <form onSubmit={handleSubmit} className="login-form">
+          <div className="login-form-group">
+            <label className="login-form-label">USERNAME</label>
             <input 
               type="text" 
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               required
-              style={{ width: '100%', padding: '0.85rem 1rem', borderRadius: '10px', border: '1px solid var(--border-color)', background: 'var(--bg-main)', fontSize: '0.95rem', transition: 'all 0.3s', fontFamily: 'inherit' }}
+              className="login-form-input"
               placeholder="admin"
-              onFocus={(e) => { e.target.style.borderColor = 'var(--accent-primary)'; e.target.style.boxShadow = '0 0 0 3px rgba(249, 115, 22, 0.1)'; }}
-              onBlur={(e) => { e.target.style.borderColor = 'var(--border-color)'; e.target.style.boxShadow = 'none'; }}
             />
           </div>
           
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-              <label style={{ fontSize: '0.85rem', fontWeight: '600', color: 'var(--text-secondary)' }}>PASSWORD</label>
-              <span style={{ fontSize: '0.75rem', color: 'var(--accent-primary)', cursor: 'pointer', fontWeight: '500' }}>Forgot?</span>
+          <div className="login-form-group">
+            <div className="login-form-label-row">
+              <label className="login-form-label" style={{ marginBottom: 0 }}>PASSWORD</label>
+              <span className="login-forgot-link">Forgot?</span>
             </div>
             <input 
               type="password" 
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              style={{ width: '100%', padding: '0.85rem 1rem', borderRadius: '10px', border: '1px solid var(--border-color)', background: 'var(--bg-main)', fontSize: '0.95rem', transition: 'all 0.3s', fontFamily: 'inherit' }}
+              className="login-form-input"
               placeholder="••••••••"
-              onFocus={(e) => { e.target.style.borderColor = 'var(--accent-primary)'; e.target.style.boxShadow = '0 0 0 3px rgba(249, 115, 22, 0.1)'; }}
-              onBlur={(e) => { e.target.style.borderColor = 'var(--border-color)'; e.target.style.boxShadow = 'none'; }}
             />
           </div>
           
-          <button type="submit" className="btn btn-primary login-btn" style={{ padding: '1rem', marginTop: '1rem', fontSize: '1rem', borderRadius: '10px', fontWeight: '700', letterSpacing: '0.05em' }}>
+          <button type="submit" className="btn btn-primary login-btn">
             SIGN IN
           </button>
         </form>
