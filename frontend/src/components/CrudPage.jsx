@@ -275,18 +275,6 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
       setDisplayColumns(cols);
       
       setLoading(false);
-
-      // Stagger animation for rows
-      setTimeout(() => {
-        anime({
-          targets: '.table-row',
-          translateY: [20, 0],
-          opacity: [0, 1],
-          delay: anime.stagger(60),
-          duration: 400,
-          easing: 'easeOutExpo'
-        });
-      }, 50);
     } catch (error) {
       console.error(`Error fetching data for ${endpoint}:`, error);
       setErrorMsg('Failed to load data from backend server.');
@@ -359,6 +347,14 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
     setIsModalOpen(true);
     loadSelectOptions();
   };
+
+  // Auto-open Add modal if navigated with action=add or openAdd=true
+  useEffect(() => {
+    const queryParams = new URLSearchParams(location.search);
+    if (queryParams.get('action') === 'add' || queryParams.get('openAdd') === 'true' || location.state?.openAdd) {
+      openAddModal();
+    }
+  }, [location.search, location.state]);
 
   const openEditModal = (item) => {
     setEditingItem(item);
@@ -501,9 +497,11 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
 
   useEffect(() => {
     setSortKey(idKey || (displayColumns[0]?.key || ''));
-    setSearchQuery('');
+    const params = new URLSearchParams(location.search);
+    const initialSearch = params.get('search') || '';
+    setSearchQuery(initialSearch);
     setSortOrder('asc');
-  }, [idKey, endpoint, displayColumns]);
+  }, [idKey, endpoint, displayColumns, location.search]);
 
   const handleHeaderClick = (key) => {
     if (sortKey === key) {
@@ -583,8 +581,8 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
     return result;
   }, [data, searchQuery, sortKey, sortOrder, displayColumns, endpoint, location]);
 
-  // Get row background color based on license expiry status
-  const getRowBgColor = (item) => {
+  // Get row style based on license expiry status
+  const getRowStyle = (item) => {
     if (endpoint === '/license' && item.expiryDate) {
       const today = new Date();
       const expDate = new Date(item.expiryDate);
@@ -592,14 +590,22 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
       thirtyDaysFromNow.setDate(today.getDate() + 30);
       
       if (expDate < today) {
-        // Expired - red background
-        return 'rgba(220, 38, 38, 0.15)'; // Light red
+        // Expired - red background & red left accent border
+        return {
+          background: 'var(--row-expired-bg)',
+          borderLeft: '6px solid var(--row-expired-border, #dc2626)',
+          status: 'expired'
+        };
       } else if (expDate <= thirtyDaysFromNow) {
-        // Expiring soon - yellow background
-        return 'rgba(234, 179, 8, 0.15)'; // Light yellow
+        // Expiring soon - yellow background & amber left accent border
+        return {
+          background: 'var(--row-warning-bg)',
+          borderLeft: '6px solid var(--row-warning-border, #d97706)',
+          status: 'warning'
+        };
       }
     }
-    return 'transparent';
+    return { background: 'transparent', borderLeft: '6px solid transparent', status: null };
   };
 
   const formatDateValue = (val) => {
@@ -649,6 +655,30 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
       if (val === 1) return 'Active';
       if (val === 0 || val === 2) return 'Inactive';
       if (val === 3) return 'Pending';
+    }
+
+    if (lowerKey.includes('expiry') && endpoint === '/license' && val) {
+      const formatted = formatDateValue(val);
+      const today = new Date();
+      const expDate = new Date(val);
+      const thirtyDaysFromNow = new Date();
+      thirtyDaysFromNow.setDate(today.getDate() + 30);
+
+      if (expDate < today) {
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', alignItems: 'flex-start' }}>
+            <span>{formatted}</span>
+            <span className="status-pill status-pill-expired">🚨 EXPIRED</span>
+          </div>
+        );
+      } else if (expDate <= thirtyDaysFromNow) {
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', alignItems: 'flex-start' }}>
+            <span>{formatted}</span>
+            <span className="status-pill status-pill-warning">⚠️ EXPIRING SOON</span>
+          </div>
+        );
+      }
     }
 
     if (lowerKey.includes('date') || lowerKey.endsWith('at') || (typeof val === 'string' && /^\d{4}-\d{2}-\d{2}/.test(val))) {
@@ -785,9 +815,9 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
               ) : (
                 processedData.map((item, idx) => {
                   const id = getItemId(item) || idx;
-                  const rowBgColor = getRowBgColor(item);
+                  const rowStyleInfo = getRowStyle(item);
                   return (
-                    <tr key={id} id={`row-${id}`} className="table-row" style={{ opacity: 1, background: rowBgColor }}>
+                    <tr key={id} id={`row-${id}`} className="table-row" style={{ opacity: 1, background: rowStyleInfo.background, borderLeft: rowStyleInfo.borderLeft }}>
                       {displayColumns.map(col => (
                         <td key={`${id}-${col.key}`}>
                           {renderCellValue(item, col)}
@@ -818,20 +848,8 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
 
       {/* Add / Edit Modal */}
       {isModalOpen && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: 'rgba(15, 23, 42, 0.6)',
-          backdropFilter: 'blur(4px)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 1000
-        }}>
-          <div className="card" style={{ width: '100%', maxWidth: '500px', padding: '2rem', background: 'var(--bg-surface)', minHeight: '600px', maxHeight: '85vh', overflowY: 'auto' }}>
+        <div className="modal-backdrop">
+          <div className="card modal-content-box">
             <h3 style={{ marginBottom: '1.5rem', fontSize: '1.25rem', fontWeight: 'bold' }}>
               {editingItem ? `Edit ${title.slice(0, -1)}` : `Add New ${title.slice(0, -1)}`}
             </h3>
@@ -842,7 +860,7 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
               </div>
             )}
 
-            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <form onSubmit={handleSubmit} className="modal-form-grid">
               {formFields.map(field => {
                 if (typeof field.hideIf === 'function' && field.hideIf(formData)) {
                   return null;
@@ -858,9 +876,11 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
                     opt[field.filterKey] == parentValue
                   );
                 }
+
+                const isFullWidth = field.type === 'textarea' || field.fullWidth || field.name === 'licenseKey' || field.name === 'description' || field.name === 'notes';
                 
                 return (
-                  <div key={field.name}>
+                  <div key={field.name} className={`modal-form-field ${isFullWidth ? 'full-width' : ''}`}>
                     <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '600', color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>
                       {field.label.toUpperCase()} {isRequired && '*'} {isDependentField && !parentValue && <span style={{color: 'var(--accent-primary)', fontSize: '0.75rem'}}>(Select {formFields.find(f => f.name === field.dependsOn)?.label} first)</span>}
                     </label>
@@ -905,11 +925,11 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
                 );
               })}
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1rem' }}>
-                <button type="button" onClick={() => setIsModalOpen(false)} className="btn btn-secondary">
+              <div className="modal-form-actions">
+                <button type="button" onClick={() => setIsModalOpen(false)} className="btn btn-secondary" style={{ minWidth: '110px' }}>
                   Cancel
                 </button>
-                <button type="submit" disabled={saving} className="btn btn-primary">
+                <button type="submit" disabled={saving} className="btn btn-primary" style={{ minWidth: '130px' }}>
                   {saving ? 'Saving...' : (editingItem ? 'Save Changes' : 'Create')}
                 </button>
               </div>

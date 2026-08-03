@@ -272,7 +272,7 @@ function App() {
           />
         )}
         
-        <div className={`content-container ${isSidebarCollapsed ? 'collapsed' : ''}`} style={{ padding: user ? '2rem' : '0' }}>
+        <div className={user ? `content-container ${isSidebarCollapsed ? 'collapsed' : ''}` : ""} style={{ flex: 1 }}>
           <Routes>
             <Route path="/login" element={!user ? <Login /> : <Navigate to="/" replace />} />
             

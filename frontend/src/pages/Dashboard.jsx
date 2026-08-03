@@ -1,13 +1,14 @@
-import React, { useEffect, useState, useContext } from 'react';
+import React, { useEffect, useState, useContext, useMemo } from 'react';
 import anime from 'animejs';
 import { Link, useNavigate } from 'react-router-dom';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, AreaChart, Area, Label } from 'recharts';
 import api from '../services/api';
 import { AuthContext } from '../contexts/AuthContext';
 
 const Dashboard = () => {
   const { user } = useContext(AuthContext);
-  const isAdmin = !!user?.role?.toLowerCase().includes('admin');
+  const userRole = user?.role?.toLowerCase() || '';
+  const isAdmin = userRole.includes('admin');
   const navigate = useNavigate();
   const [counts, setCounts] = useState({ software: null, licenses: null, assignments: null, auditLogs: null });
   const [deptChartData, setDeptChartData] = useState([]);
@@ -19,14 +20,6 @@ const Dashboard = () => {
   const [isFlagsModalOpen, setIsFlagsModalOpen] = useState(false);
 
   useEffect(() => {
-    anime({
-      targets: '.animate-up',
-      translateY: [20, 0],
-      opacity: [0, 1],
-      delay: anime.stagger(100),
-      duration: 800,
-      easing: 'easeOutQuart'
-    });
 
     const loadLiveStats = async () => {
       try {
@@ -197,28 +190,32 @@ const Dashboard = () => {
     loadLiveStats();
   }, []);
 
-  const totalLic = counts.licenses ?? 0;
-  const totalAsg = counts.assignments ?? 0;
-  const seatPercent = totalLic > 0 ? Math.round((totalAsg / totalLic) * 100) : 0;
+  const topStats = useMemo(() => {
+    const totalLic = counts.licenses ?? 0;
+    const totalAsg = counts.assignments ?? 0;
+    const seatPercent = totalLic > 0 ? Math.round((totalAsg / totalLic) * 100) : 0;
 
-  let topStats = [
-    { title: 'SOFTWARE CATALOG', value: counts.software !== null ? String(counts.software) : '0', subtitle: 'Applications', icon: '💿', color: '#eef2ff', iconColor: '#6366f1', path: '/software', animClass: 'icon-spin' },
-    { title: 'TOTAL LICENSES', value: counts.licenses !== null ? String(counts.licenses) : '0', subtitle: 'Registered Keys', icon: '🔑', color: '#f0fdf4', iconColor: '#16a34a', path: '/licenses', animClass: 'icon-wiggle' },
-    { title: 'SEAT ALLOCATION', value: `${seatPercent}%`, subtitle: `(${totalAsg}/${totalLic})`, icon: '📁', color: '#fff7ed', iconColor: '#ea580c', path: '/assignments', animClass: 'icon-bounce' }
-  ];
+    let stats = [
+      { title: 'SOFTWARE CATALOG', value: counts.software !== null ? String(counts.software) : '0', subtitle: 'Applications', icon: '💿', color: '#eef2ff', iconColor: '#6366f1', path: '/software', animClass: 'icon-spin' },
+      { title: 'TOTAL LICENSES', value: counts.licenses !== null ? String(counts.licenses) : '0', subtitle: 'Registered Keys', icon: '🔑', color: '#f0fdf4', iconColor: '#16a34a', path: '/licenses', animClass: 'icon-wiggle' },
+      { title: 'SEAT ALLOCATION', value: `${seatPercent}%`, subtitle: `(${totalAsg}/${totalLic})`, icon: '📁', color: '#fff7ed', iconColor: '#ea580c', path: '/assignments', animClass: 'icon-bounce' }
+    ];
 
-  if (isAdmin) {
-    topStats.push({ 
-      title: 'COMPLIANCE RISKS', 
-      value: String(complianceFlagsCount), 
-      subtitle: 'Alert Flags', 
-      icon: '🛡️', 
-      color: complianceFlagsCount > 0 ? '#fef2f2' : '#f0fdf4', 
-      iconColor: complianceFlagsCount > 0 ? '#dc2626' : '#16a34a', 
-      onClick: () => setIsFlagsModalOpen(true), 
-      animClass: 'icon-pulse' 
-    });
-  }
+    if (isAdmin) {
+      stats.push({ 
+        title: 'COMPLIANCE RISKS', 
+        value: String(complianceFlagsCount), 
+        subtitle: 'Alert Flags', 
+        icon: '🛡️', 
+        color: complianceFlagsCount > 0 ? '#fef2f2' : '#f0fdf4', 
+        iconColor: complianceFlagsCount > 0 ? '#dc2626' : '#16a34a', 
+        onClick: () => setIsFlagsModalOpen(true), 
+        animClass: 'icon-pulse' 
+      });
+    }
+
+    return stats;
+  }, [counts, complianceFlagsCount, isAdmin]);
 
   let trendingModules = [
     { name: 'Licenses', icon: '🔑', iconBg: '#f0fdf4', iconColor: '#16a34a', path: '/licenses', animClass: 'icon-wiggle' },
@@ -242,13 +239,13 @@ const Dashboard = () => {
             <span style={{width: '8px', height: '8px', background: '#4ade80', borderRadius: '50%', boxShadow: '0 0 10px #4ade80'}}></span>
             COMPLIANCE STATUS: ACTIVE
           </div>
-          <h1 style={{ fontSize: '3rem', fontWeight: '800', marginBottom: '1rem', color: 'white', lineHeight: '1.1', textShadow: '0 10px 30px rgba(0,0,0,0.3)' }}>
-            Manage Software<br/>Licenses with <span style={{ color: 'var(--accent-primary)', textShadow: '0 0 20px rgba(249,115,22,0.4)' }}>Precision</span>
+          <h1 className="hero-title">
+            Manage Software<br/>Licenses with <span style={{ color: 'var(--accent-primary)', textShadow: '0 0 10px rgba(249,115,22,0.2)' }}>Precision</span>
           </h1>
           <p style={{ color: 'rgba(255,255,255,0.8)', marginBottom: '2rem', maxWidth: '550px', lineHeight: '1.6', fontSize: '1.05rem' }}>
             Track allocations, oversee seat compliance, and control IT vendor spend. Got a new software application? Register a license key or coordinate employee assignments immediately.
           </p>
-          <Link to="/licenses" className="btn btn-primary" style={{ padding: '0.85rem 1.75rem', fontSize: '1.05rem', borderRadius: '12px', textDecoration: 'none', display: 'inline-block' }}>
+          <Link to="/licenses?action=add" className="btn btn-primary" style={{ padding: '0.85rem 1.75rem', fontSize: '1.05rem', borderRadius: '12px', textDecoration: 'none', display: 'inline-block' }}>
             Register New License &rarr;
           </Link>
         </div>
@@ -310,9 +307,9 @@ const Dashboard = () => {
         {/* Department Allocation Chart */}
         <div className="card" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column' }}>
           <h3 style={{ fontSize: '0.875rem', textTransform: 'uppercase', color: 'var(--text-secondary)', letterSpacing: '1px', marginBottom: '1.5rem' }}>Licenses by Department</h3>
-          <div style={{ width: '100%', height: '280px', minHeight: '280px' }}>
-            <ResponsiveContainer width="99%" height={280}>
-              <BarChart data={deptChartData} margin={{ top: 10, right: 20, left: -10, bottom: 25 }}>
+          <div style={{ width: '100%', height: '300px', minHeight: '300px' }}>
+            <ResponsiveContainer width="99%" height={300}>
+              <BarChart data={deptChartData} margin={{ top: 15, right: 20, left: 10, bottom: 25 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" vertical={false} />
                 <XAxis 
                   dataKey="name" 
@@ -322,9 +319,13 @@ const Dashboard = () => {
                   interval={0}
                   angle={-15}
                   textAnchor="end"
-                  height={35}
-                />
-                <YAxis allowDecimals={false} tick={{fill: 'var(--text-secondary)', fontSize: 12}} axisLine={false} tickLine={false} />
+                  height={40}
+                >
+                  <Label value="Department" offset={-10} position="insideBottom" fill="var(--text-secondary)" style={{ fontSize: 12, fontWeight: 600 }} />
+                </XAxis>
+                <YAxis allowDecimals={false} tick={{fill: 'var(--text-secondary)', fontSize: 12}} axisLine={false} tickLine={false}>
+                  <Label value="Allocated Licenses" angle={-90} position="insideLeft" offset={10} fill="var(--text-secondary)" style={{ fontSize: 11, fontWeight: 600, textAnchor: 'middle' }} />
+                </YAxis>
                 <RechartsTooltip 
                   contentStyle={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-color)', borderRadius: '8px', boxShadow: 'var(--shadow-md)' }} 
                   itemStyle={{ color: 'var(--text-primary)' }}
@@ -345,9 +346,9 @@ const Dashboard = () => {
         {/* Usage Trend Chart */}
         <div className="card" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column' }}>
           <h3 style={{ fontSize: '0.875rem', textTransform: 'uppercase', color: 'var(--text-secondary)', letterSpacing: '1px', marginBottom: '1.5rem' }}>Active vs Total Licenses (6 Months)</h3>
-          <div style={{ width: '100%', height: '280px', minHeight: '280px' }}>
-            <ResponsiveContainer width="99%" height={280}>
-              <AreaChart data={usageChartData} margin={{ top: 10, right: 20, left: -10, bottom: 10 }}>
+          <div style={{ width: '100%', height: '300px', minHeight: '300px' }}>
+            <ResponsiveContainer width="99%" height={300}>
+              <AreaChart data={usageChartData} margin={{ top: 15, right: 20, left: 10, bottom: 25 }}>
                 <defs>
                   <linearGradient id="colorActive" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#10b981" stopOpacity={0.3}/>
@@ -359,8 +360,12 @@ const Dashboard = () => {
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" vertical={false} />
-                <XAxis dataKey="month" tick={{fill: 'var(--text-secondary)', fontSize: 12}} axisLine={false} tickLine={false} />
-                <YAxis allowDecimals={false} tick={{fill: 'var(--text-secondary)', fontSize: 12}} axisLine={false} tickLine={false} />
+                <XAxis dataKey="month" tick={{fill: 'var(--text-secondary)', fontSize: 12}} axisLine={false} tickLine={false} height={40}>
+                  <Label value="Months" offset={-10} position="insideBottom" fill="var(--text-secondary)" style={{ fontSize: 12, fontWeight: 600 }} />
+                </XAxis>
+                <YAxis allowDecimals={false} tick={{fill: 'var(--text-secondary)', fontSize: 12}} axisLine={false} tickLine={false}>
+                  <Label value="License Count" angle={-90} position="insideLeft" offset={10} fill="var(--text-secondary)" style={{ fontSize: 11, fontWeight: 600, textAnchor: 'middle' }} />
+                </YAxis>
                 <RechartsTooltip 
                   contentStyle={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-color)', borderRadius: '8px', boxShadow: 'var(--shadow-md)' }} 
                   itemStyle={{ color: 'var(--text-primary)' }}
