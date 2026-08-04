@@ -198,8 +198,8 @@ const Navbar = ({ isSidebarCollapsed, setIsSidebarCollapsed }) => {
     }, 600);
   };
 
-  const filteredResults = searchQuery.trim() === '' ? [] : liveSearchData.filter(item => 
-    item.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
+  const filteredResults = searchQuery.trim() === '' ? [] : liveSearchData.filter(item =>
+    item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
     (item.subtitle && item.subtitle.toLowerCase().includes(searchQuery.toLowerCase())) ||
     item.category.toLowerCase().includes(searchQuery.toLowerCase())
   );
@@ -217,11 +217,11 @@ const Navbar = ({ isSidebarCollapsed, setIsSidebarCollapsed }) => {
       <div className="navbar-left">
         <div style={{ fontWeight: 'bold', fontSize: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           <div style={{ background: 'var(--accent-gradient)', width: '30px', height: '30px', borderRadius: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white' }}>L</div>
-          <span className={`navbar-brand-text ${isSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>LICENTRA <span style={{fontSize: '0.6rem', color: 'var(--accent-primary)', verticalAlign: 'middle', marginLeft: '2px'}}>LICENSE HUB</span></span>
+          <span className={`navbar-brand-text ${isSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>LICENTRA <span style={{ fontSize: '0.6rem', color: 'var(--accent-primary)', verticalAlign: 'middle', marginLeft: '2px' }}>LICENSE HUB</span></span>
         </div>
-        
+
         {/* Hamburger Toggle */}
-        <button 
+        <button
           onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
           style={{
             background: 'transparent',
@@ -265,6 +265,30 @@ const Navbar = ({ isSidebarCollapsed, setIsSidebarCollapsed }) => {
             transform: isSidebarCollapsed ? 'translateY(-8px) rotate(45deg) scaleX(0.5)' : 'translateY(0) rotate(0) scaleX(1)'
           }} />
         </button>
+
+        {/* Home Button */}
+        <button
+          className="navbar-home-btn"
+          onClick={() => navigate('/')}
+          title="Go to Dashboard"
+          style={{
+            background: 'rgba(255, 255, 255, 0.08)',
+            border: '1px solid rgba(255, 255, 255, 0.15)',
+            color: 'white',
+            fontSize: '1.1rem',
+            cursor: 'pointer',
+            width: '32px',
+            height: '32px',
+            borderRadius: '8px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            transition: 'all 0.2s ease',
+            marginLeft: '0.25rem'
+          }}
+        >
+          🏠
+        </button>
       </div>
 
       {/* Interactive Search Bar */}
@@ -283,10 +307,7 @@ const Navbar = ({ isSidebarCollapsed, setIsSidebarCollapsed }) => {
         />
         <button 
           className="mobile-search-trigger"
-          onClick={() => {
-            // Expand sidebar so user can use full search, or toggle a local state if preferred.
-            setIsSidebarCollapsed(true);
-          }}
+          onClick={() => setIsSidebarCollapsed(true)}
           title="Search"
           style={{
             background: 'transparent',
@@ -295,7 +316,7 @@ const Navbar = ({ isSidebarCollapsed, setIsSidebarCollapsed }) => {
             fontSize: '1.2rem',
             cursor: 'pointer',
             padding: '0.25rem 0.5rem',
-            display: 'none' /* Handled by responsive CSS media queries */
+            display: 'none'
           }}
         >
           🔍
@@ -320,7 +341,7 @@ const Navbar = ({ isSidebarCollapsed, setIsSidebarCollapsed }) => {
           }}>
             {filteredResults.length > 0 ? (
               filteredResults.map((item) => (
-                <div 
+                <div
                   key={item.id}
                   onClick={() => handleSelectResult(item.path)}
                   style={{
@@ -361,40 +382,40 @@ const Navbar = ({ isSidebarCollapsed, setIsSidebarCollapsed }) => {
 
       <div className="navbar-right">
         <div className="navbar-font-controls">
-          <button 
-            className={`btn-icon ${fontSize === 'small' ? 'active' : ''}`} 
+          <button
+            className={`btn-icon ${fontSize === 'small' ? 'active' : ''}`}
             onClick={() => setFontSize('small')}
             style={{ border: 'none', background: fontSize === 'small' ? 'rgba(255,255,255,0.2)' : 'transparent' }}
           >A-</button>
-          <button 
-            className={`btn-icon ${fontSize === 'normal' ? 'active' : ''}`} 
+          <button
+            className={`btn-icon ${fontSize === 'normal' ? 'active' : ''}`}
             onClick={() => setFontSize('normal')}
             style={{ border: 'none', background: fontSize === 'normal' ? 'rgba(255,255,255,0.2)' : 'transparent' }}
           >A</button>
-          <button 
-            className={`btn-icon ${fontSize === 'large' ? 'active' : ''}`} 
+          <button
+            className={`btn-icon ${fontSize === 'large' ? 'active' : ''}`}
             onClick={() => setFontSize('large')}
             style={{ border: 'none', background: fontSize === 'large' ? 'rgba(255,255,255,0.2)' : 'transparent' }}
           >A+</button>
         </div>
-        
+
         {/* Dark mode toggle */}
-        <button 
-          className={`btn-icon ${animatingTheme ? 'theme-toggle-anim' : ''}`} 
-          style={{border: 'none', background: 'transparent', fontSize: '1.2rem'}}
+        <button
+          className={`btn-icon ${animatingTheme ? 'theme-toggle-anim' : ''}`}
+          style={{ border: 'none', background: 'transparent', fontSize: '1.2rem' }}
           onClick={toggleTheme}
         >
           {isDarkMode ? '☀️' : '🌙'}
         </button>
-        
+
         {/* Interactive Profile & About Badge */}
         <div ref={profileRef} style={{ position: 'relative' }}>
-          <div 
+          <div
             onClick={() => setIsProfileOpen(!isProfileOpen)}
-            style={{ 
-              display: 'flex', 
-              alignItems: 'center', 
-              gap: '0.5rem', 
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.5rem',
               cursor: 'pointer',
               padding: '0.25rem 0.5rem',
               borderRadius: '8px',
@@ -463,7 +484,7 @@ const Navbar = ({ isSidebarCollapsed, setIsSidebarCollapsed }) => {
 
               {/* Actions */}
               <div style={{ padding: '0.5rem' }}>
-                <div 
+                <div
                   onClick={() => { setIsProfileOpen(false); navigate('/auditlogs'); }}
                   style={{ padding: '0.6rem 0.75rem', borderRadius: '8px', cursor: 'pointer', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.5rem', transition: 'background 0.2s' }}
                   onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.05)'}
@@ -471,7 +492,7 @@ const Navbar = ({ isSidebarCollapsed, setIsSidebarCollapsed }) => {
                 >
                   <span>🛡️</span> Security & Audit Log
                 </div>
-                <div 
+                <div
                   onClick={logout}
                   style={{ padding: '0.6rem 0.75rem', borderRadius: '8px', cursor: 'pointer', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#ef4444', fontWeight: '600', transition: 'background 0.2s' }}
                   onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)'}

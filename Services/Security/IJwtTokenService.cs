@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
@@ -10,6 +11,7 @@ namespace Licentra.API.Services.Security
     public class JwtTokenService : IJwtTokenService
     {
         private readonly IConfiguration _configuration;
+        private static readonly ConcurrentDictionary<int, string> ActiveSessions = new ConcurrentDictionary<int, string>();
 
         public JwtTokenService(IConfiguration configuration)
         {
@@ -46,7 +48,25 @@ namespace Licentra.API.Services.Security
                     Convert.ToDouble(_configuration["Jwt:ExpiryInMinutes"])),
                 signingCredentials: credentials);
 
-            return new JwtSecurityTokenHandler().WriteToken(token);
+            string tokenString = new JwtSecurityTokenHandler().WriteToken(token);
+
+            // Register this token as the active token for this user, automatically replacing/invalidating any previous one
+            ActiveSessions[user.UserId] = tokenString;
+
+            return tokenString;
+        }
+
+        public bool IsTokenActive(int userId, string token)
+        {
+            // If the user doesn't have an active session registered (e.g. server restarted), 
+            // allow their first authenticated request to register their token.
+            if (!ActiveSessions.TryGetValue(userId, out var activeToken))
+            {
+                ActiveSessions[userId] = token;
+                return true;
+            }
+
+            return activeToken == token;
         }
     }
 }

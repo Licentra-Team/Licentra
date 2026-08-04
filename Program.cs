@@ -71,6 +71,24 @@ namespace Licentra.API
             {
                 Console.WriteLine("JWT ERROR: " + context.Exception.Message);
                 return Task.CompletedTask;
+            },
+            OnTokenValidated = context =>
+            {
+                var jwtTokenService = context.HttpContext.RequestServices.GetRequiredService<IJwtTokenService>();
+                var claim = context.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier);
+                if (claim != null && int.TryParse(claim.Value, out int userId))
+                {
+                    var requestToken = context.SecurityToken as JwtSecurityToken;
+                    if (requestToken != null)
+                    {
+                        var rawToken = requestToken.RawData;
+                        if (!jwtTokenService.IsTokenActive(userId, rawToken))
+                        {
+                            context.Fail("This account has logged in on another device.");
+                        }
+                    }
+                }
+                return Task.CompletedTask;
             }
         };
     });
