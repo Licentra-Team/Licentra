@@ -9,6 +9,14 @@ export const AuthProvider = ({ children }) => {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    const handleUnauthorized = () => {
+      sessionStorage.removeItem('token');
+      sessionStorage.removeItem('user');
+      setUser(null);
+    };
+
+    window.addEventListener('auth:unauthorized', handleUnauthorized);
+
     const token = sessionStorage.getItem('token');
     const storedUser = sessionStorage.getItem('user');
     if (token) {
@@ -23,6 +31,8 @@ export const AuthProvider = ({ children }) => {
       setUser(userData);
     }
     setLoading(false);
+
+    return () => window.removeEventListener('auth:unauthorized', handleUnauthorized);
   }, []);
 
   const login = async (username, password) => {

@@ -1,56 +1,156 @@
 import React, { useContext, useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../contexts/AuthContext';
-
-const SEARCH_DATA = [
-  // Modules
-  { id: '0.1', title: 'Dashboard', category: 'Module', path: '/dashboard', icon: '�' },
-  { id: '0.2', title: 'Licenses', category: 'Module', path: '/licenses', icon: '🔑' },
-  { id: '0.3', title: 'Assignments', category: 'Module', path: '/assignments', icon: '📋' },
-  { id: '0.4', title: 'Employees', category: 'Module', path: '/employees', icon: '👥' },
-  { id: '0.5', title: 'Software', category: 'Module', path: '/software', icon: '💿' },
-  { id: '0.6', title: 'Vendors', category: 'Module', path: '/vendors', icon: '🏢' },
-  { id: '0.7', title: 'Departments', category: 'Module', path: '/departments', icon: '🏛️' },
-  { id: '0.8', title: 'Roles', category: 'Module', path: '/roles', icon: '🔐' },
-  { id: '0.9', title: 'Users', category: 'Module', path: '/users', icon: '👤' },
-  
-  // Software
-  { id: '1', title: 'Microsoft 365 Enterprise', category: 'Software', path: '/software', icon: '💿' },
-  { id: '2', title: 'Adobe Creative Cloud', category: 'Software', path: '/software', icon: '💿' },
-  { id: '3', title: 'Figma Professional', category: 'Software', path: '/software', icon: '💿' },
-  { id: '4', title: 'Salesforce CRM', category: 'Software', path: '/software', icon: '💿' },
-  { id: '5', title: 'Slack Business Plus', category: 'Software', path: '/software', icon: '💿' },
-  
-  // Employees
-  { id: '6', title: 'Alex Johnson - Senior Lead', category: 'Employees', path: '/employees', icon: '👥' },
-  { id: '7', title: 'Sarah Connor - Product Lead', category: 'Employees', path: '/employees', icon: '👥' },
-  { id: '8', title: 'David Miller - DevOps', category: 'Employees', path: '/employees', icon: '👥' },
-  
-  // Licenses
-  { id: '9', title: 'LIC-8849-MSFT (Expires 2026)', category: 'Licenses', path: '/licenses', icon: '🔑' },
-  { id: '10', title: 'LIC-9921-ADBE (Active)', category: 'Licenses', path: '/licenses', icon: '🔑' },
-  
-  // Vendors
-  { id: '11', title: 'Microsoft Corporation', category: 'Vendors', path: '/vendors', icon: '🏢' },
-  { id: '12', title: 'Adobe Systems Inc', category: 'Vendors', path: '/vendors', icon: '🏢' },
-  
-  // Users
-  { id: '13', title: 'admin (Super Administrator)', category: 'Users', path: '/users', icon: '👤' },
-  { id: '14', title: 'johndoe (License Manager)', category: 'Users', path: '/users', icon: '👤' },
-];
+import api from '../services/api';
 
 const Navbar = ({ isSidebarCollapsed, setIsSidebarCollapsed }) => {
   const { user, logout } = useContext(AuthContext);
   const navigate = useNavigate();
-  const [fontSize, setFontSize] = useState('normal');
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  const [fontSize, setFontSize] = useState(() => {
+    return localStorage.getItem('licentra_fontSize') || 'normal';
+  });
+  const [isDarkMode, setIsDarkMode] = useState(() => {
+    return localStorage.getItem('licentra_theme') === 'dark';
+  });
   const [animatingTheme, setAnimatingTheme] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [liveSearchData, setLiveSearchData] = useState([]);
   const searchRef = useRef(null);
 
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const profileRef = useRef(null);
+
+  useEffect(() => {
+    const fetchSearchIndex = async () => {
+      try {
+        const [empRes, licRes, swRes, deptRes, venRes, userRes] = await Promise.allSettled([
+          api.get('/employees'),
+          api.get('/license'),
+          api.get('/software'),
+          api.get('/departments'),
+          api.get('/vendors'),
+          api.get('/users')
+        ]);
+
+        const items = [];
+
+        // Modules
+        const modules = [
+          { id: 'm1', title: 'Dashboard', subtitle: 'Overview & Key Analytics', category: 'Module', path: '/dashboard', icon: '📈' },
+          { id: 'm2', title: 'Licenses', subtitle: 'Manage Software Licenses', category: 'Module', path: '/licenses', icon: '🔑' },
+          { id: 'm3', title: 'Assignments', subtitle: 'Employee License Allocations', category: 'Module', path: '/assignments', icon: '📋' },
+          { id: 'm4', title: 'Employees', subtitle: 'Staff & Personnel Directory', category: 'Module', path: '/employees', icon: '👥' },
+          { id: 'm5', title: 'Software', subtitle: 'Application Inventory', category: 'Module', path: '/software', icon: '💿' },
+          { id: 'm6', title: 'Vendors', subtitle: 'Software Suppliers', category: 'Module', path: '/vendors', icon: '🏢' },
+          { id: 'm7', title: 'Departments', subtitle: 'Organizational Units', category: 'Module', path: '/departments', icon: '🏛️' },
+          { id: 'm8', title: 'Roles', subtitle: 'System Access Control', category: 'Module', path: '/roles', icon: '🔐' },
+          { id: 'm9', title: 'Users', subtitle: 'User Accounts & Credentials', category: 'Module', path: '/users', icon: '👤' },
+        ];
+        items.push(...modules);
+
+        // Employees
+        if (empRes.status === 'fulfilled') {
+          const list = Array.isArray(empRes.value?.data) ? empRes.value.data : (empRes.value?.data?.data || []);
+          list.forEach(emp => {
+            const name = emp.fullName || `${emp.firstName || ''} ${emp.lastName || ''}`.trim() || emp.employeeCode || 'Employee';
+            items.push({
+              id: `emp-${emp.employeeId || emp.id}`,
+              title: name,
+              subtitle: `${emp.designation || 'Employee'} ${emp.departmentName ? '• ' + emp.departmentName : ''}`,
+              category: 'Employee',
+              path: `/employees?search=${encodeURIComponent(name)}`,
+              icon: '👥'
+            });
+          });
+        }
+
+        // Licenses
+        if (licRes.status === 'fulfilled') {
+          const list = Array.isArray(licRes.value?.data) ? licRes.value.data : (licRes.value?.data?.data || []);
+          list.forEach(lic => {
+            const name = lic.softwareName || lic.licenseKey || `License #${lic.licenseId}`;
+            items.push({
+              id: `lic-${lic.licenseId || lic.id}`,
+              title: name,
+              subtitle: `Key: ${lic.licenseKey || 'N/A'} • ${lic.licenseType || 'License'}`,
+              category: 'License',
+              path: `/licenses?search=${encodeURIComponent(name)}`,
+              icon: '🔑'
+            });
+          });
+        }
+
+        // Software
+        if (swRes.status === 'fulfilled') {
+          const list = Array.isArray(swRes.value?.data) ? swRes.value.data : (swRes.value?.data?.data || []);
+          list.forEach(sw => {
+            items.push({
+              id: `sw-${sw.softwareId || sw.id}`,
+              title: sw.softwareName,
+              subtitle: `${sw.vendorName ? 'Vendor: ' + sw.vendorName + ' • ' : ''}${sw.category || 'Application'}`,
+              category: 'Software',
+              path: `/software?search=${encodeURIComponent(sw.softwareName)}`,
+              icon: '💿'
+            });
+          });
+        }
+
+        // Departments
+        if (deptRes.status === 'fulfilled') {
+          const list = Array.isArray(deptRes.value?.data) ? deptRes.value.data : (deptRes.value?.data?.data || []);
+          list.forEach(dept => {
+            items.push({
+              id: `dept-${dept.departmentId || dept.id}`,
+              title: dept.departmentName,
+              subtitle: dept.description || 'Department Unit',
+              category: 'Department',
+              path: `/departments?search=${encodeURIComponent(dept.departmentName)}`,
+              icon: '🏛️'
+            });
+          });
+        }
+
+        // Vendors
+        if (venRes.status === 'fulfilled') {
+          const list = Array.isArray(venRes.value?.data) ? venRes.value.data : (venRes.value?.data?.data || []);
+          list.forEach(ven => {
+            items.push({
+              id: `ven-${ven.vendorId || ven.id}`,
+              title: ven.vendorName,
+              subtitle: ven.contactEmail || 'Software Vendor',
+              category: 'Vendor',
+              path: `/vendors?search=${encodeURIComponent(ven.vendorName)}`,
+              icon: '🏢'
+            });
+          });
+        }
+
+        // Users
+        if (userRes.status === 'fulfilled') {
+          const list = Array.isArray(userRes.value?.data) ? userRes.value.data : (userRes.value?.data?.data || []);
+          list.forEach(u => {
+            items.push({
+              id: `usr-${u.userId || u.id}`,
+              title: u.username,
+              subtitle: `Role: ${u.role || 'User'}`,
+              category: 'User',
+              path: `/users?search=${encodeURIComponent(u.username)}`,
+              icon: '👤'
+            });
+          });
+        }
+
+        setLiveSearchData(items);
+      } catch (e) {
+        console.error('Failed to construct live search index:', e);
+      }
+    };
+
+    if (user) {
+      fetchSearchIndex();
+    }
+  }, [user]);
 
   useEffect(() => {
     const html = document.documentElement;
@@ -61,13 +161,16 @@ const Navbar = ({ isSidebarCollapsed, setIsSidebarCollapsed }) => {
     } else {
       html.style.fontSize = '14px';
     }
+    localStorage.setItem('licentra_fontSize', fontSize);
   }, [fontSize]);
 
   useEffect(() => {
     if (isDarkMode) {
       document.body.classList.add('dark-theme');
+      localStorage.setItem('licentra_theme', 'dark');
     } else {
       document.body.classList.remove('dark-theme');
+      localStorage.setItem('licentra_theme', 'light');
     }
   }, [isDarkMode]);
 
@@ -86,13 +189,18 @@ const Navbar = ({ isSidebarCollapsed, setIsSidebarCollapsed }) => {
   }, []);
 
   const toggleTheme = () => {
+    document.body.classList.add('theme-transitioning');
     setAnimatingTheme(true);
     setIsDarkMode(!isDarkMode);
-    setTimeout(() => setAnimatingTheme(false), 400);
+    setTimeout(() => {
+      setAnimatingTheme(false);
+      document.body.classList.remove('theme-transitioning');
+    }, 600);
   };
 
-  const filteredResults = searchQuery.trim() === '' ? [] : SEARCH_DATA.filter(item => 
+  const filteredResults = searchQuery.trim() === '' ? [] : liveSearchData.filter(item => 
     item.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
+    (item.subtitle && item.subtitle.toLowerCase().includes(searchQuery.toLowerCase())) ||
     item.category.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
@@ -106,10 +214,10 @@ const Navbar = ({ isSidebarCollapsed, setIsSidebarCollapsed }) => {
 
   return (
     <div className="top-navbar">
-      <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
+      <div className="navbar-left">
         <div style={{ fontWeight: 'bold', fontSize: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           <div style={{ background: 'var(--accent-gradient)', width: '30px', height: '30px', borderRadius: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white' }}>L</div>
-          <span>LICENTRA <span style={{fontSize: '0.6rem', color: 'var(--accent-primary)', verticalAlign: 'middle', marginLeft: '2px'}}>LICENSE HUB</span></span>
+          <span className={`navbar-brand-text ${isSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>LICENTRA <span style={{fontSize: '0.6rem', color: 'var(--accent-primary)', verticalAlign: 'middle', marginLeft: '2px'}}>LICENSE HUB</span></span>
         </div>
         
         {/* Hamburger Toggle */}
@@ -160,7 +268,7 @@ const Navbar = ({ isSidebarCollapsed, setIsSidebarCollapsed }) => {
       </div>
 
       {/* Interactive Search Bar */}
-      <div ref={searchRef} style={{ position: 'relative', width: '360px' }}>
+      <div ref={searchRef} className={`navbar-search-container ${!isSidebarCollapsed ? 'sidebar-expanded' : ''}`}>
         <input 
           type="text" 
           placeholder="Search Application or People Here..." 
@@ -173,6 +281,25 @@ const Navbar = ({ isSidebarCollapsed, setIsSidebarCollapsed }) => {
           onFocus={() => setIsSearchOpen(true)}
           style={{ width: '100%' }}
         />
+        <button 
+          className="mobile-search-trigger"
+          onClick={() => {
+            // Expand sidebar so user can use full search, or toggle a local state if preferred.
+            setIsSidebarCollapsed(true);
+          }}
+          title="Search"
+          style={{
+            background: 'transparent',
+            border: 'none',
+            color: 'white',
+            fontSize: '1.2rem',
+            cursor: 'pointer',
+            padding: '0.25rem 0.5rem',
+            display: 'none' /* Handled by responsive CSS media queries */
+          }}
+        >
+          🔍
+        </button>
 
         {/* Search Results Dropdown */}
         {isSearchOpen && searchQuery.trim() !== '' && (
@@ -203,31 +330,37 @@ const Navbar = ({ isSidebarCollapsed, setIsSidebarCollapsed }) => {
                     justifyContent: 'space-between',
                     cursor: 'pointer',
                     transition: 'background 0.2s',
-                    fontSize: '0.875rem'
+                    fontSize: '0.875rem',
+                    borderBottom: '1px solid var(--border-color)'
                   }}
-                  onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(249, 115, 22, 0.1)'}
+                  onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(249, 115, 22, 0.12)'}
                   onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                    <span>{item.icon}</span>
-                    <span style={{ fontWeight: '500', color: 'var(--text-primary)' }}>{item.title}</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                    <span style={{ fontSize: '1.1rem' }}>{item.icon}</span>
+                    <div>
+                      <div style={{ fontWeight: '600', color: 'var(--text-primary)' }}>{item.title}</div>
+                      {item.subtitle && (
+                        <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>{item.subtitle}</div>
+                      )}
+                    </div>
                   </div>
-                  <span style={{ fontSize: '0.7rem', padding: '0.2rem 0.5rem', background: 'rgba(255,255,255,0.08)', borderRadius: '4px', color: 'var(--text-secondary)', textTransform: 'uppercase', fontWeight: 'bold' }}>
+                  <span style={{ fontSize: '0.65rem', padding: '0.2rem 0.5rem', background: 'rgba(249, 115, 22, 0.15)', color: 'var(--accent-primary)', borderRadius: '4px', textTransform: 'uppercase', fontWeight: 'bold', letterSpacing: '0.5px' }}>
                     {item.category}
                   </span>
                 </div>
               ))
             ) : (
               <div style={{ padding: '1rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
-                No applications or employees found matching "{searchQuery}"
+                No employees, licenses, or applications found matching "{searchQuery}"
               </div>
             )}
           </div>
         )}
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-        <div style={{ display: 'flex', gap: '2px', background: 'rgba(255,255,255,0.05)', padding: '4px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)' }}>
+      <div className="navbar-right">
+        <div className="navbar-font-controls">
           <button 
             className={`btn-icon ${fontSize === 'small' ? 'active' : ''}`} 
             onClick={() => setFontSize('small')}
@@ -270,7 +403,7 @@ const Navbar = ({ isSidebarCollapsed, setIsSidebarCollapsed }) => {
             onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'}
             onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
           >
-            <div style={{ textAlign: 'right', lineHeight: '1.2' }}>
+            <div style={{ textAlign: 'right', lineHeight: '1.2' }} className="navbar-user-info">
               <div style={{ fontSize: '0.8rem', fontWeight: 'bold' }}>{user.username || 'User'}</div>
               <div style={{ fontSize: '0.6rem', color: 'var(--accent-primary)', fontWeight: '700', textTransform: 'uppercase' }}>{user.role || 'User'}</div>
             </div>

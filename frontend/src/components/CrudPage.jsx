@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useContext } from 'react';
+import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import anime from 'animejs';
 import api from '../services/api';
@@ -33,14 +34,14 @@ const CustomDropdown = ({ value, onChange, options, label, disabled = false, req
   const displayLabel = selectedOption ? (selectedOption[labelKey] || selectedOption.name || selectedOption[valueKey]) : `-- Select ${label} --`;
   const displayId = selectedOption ? selectedOption[valueKey] : '';
 
-  const filteredOptions = searchTerm.trim() === '' 
-    ? options 
+  const filteredOptions = searchTerm.trim() === ''
+    ? options
     : options.filter(opt => {
-        const label = String(opt[labelKey] || opt.name || opt[valueKey]).toLowerCase();
-        const id = String(opt[valueKey]).toLowerCase();
-        const search = searchTerm.toLowerCase();
-        return label.includes(search) || id.includes(search);
-      });
+      const label = String(opt[labelKey] || opt.name || opt[valueKey]).toLowerCase();
+      const id = String(opt[valueKey]).toLowerCase();
+      const search = searchTerm.toLowerCase();
+      return label.includes(search) || id.includes(search);
+    });
 
   return (
     <div ref={dropdownRef} style={{ position: 'relative', width: '100%' }}>
@@ -52,9 +53,9 @@ const CustomDropdown = ({ value, onChange, options, label, disabled = false, req
         style={{
           width: '100%',
           padding: '0.65rem 0.85rem',
-          borderRadius: '8px',
-          border: '1px solid var(--border-color)',
-          background: disabled ? 'var(--bg-tertiary)' : 'var(--bg-main)',
+          borderRadius: '10px',
+          border: '1px solid rgba(0, 0, 0, 0.12)',
+          background: disabled ? 'var(--bg-tertiary)' : 'rgba(255, 255, 255, 0.5)',
           color: 'var(--text-primary)',
           fontSize: '0.9rem',
           opacity: disabled ? 0.6 : 1,
@@ -63,11 +64,13 @@ const CustomDropdown = ({ value, onChange, options, label, disabled = false, req
           justifyContent: 'space-between',
           alignItems: 'center',
           fontFamily: 'monospace',
-          textAlign: 'left'
+          textAlign: 'left',
+          backdropFilter: 'blur(8px)',
+          WebkitBackdropFilter: 'blur(8px)',
         }}
       >
         <span>{displayLabel}</span>
-        <span style={{ fontSize: '0.75rem', color: 'var(--accent-primary)' }}>({displayId ? `ID: ${displayId}` : ''})</span>
+        <span style={{ fontSize: '0.75rem', color: 'var(--accent-primary)', fontWeight: 'bold' }}>({displayId ? `ID: ${displayId}` : ''})</span>
       </button>
 
       {isOpen && !disabled && (
@@ -79,10 +82,12 @@ const CustomDropdown = ({ value, onChange, options, label, disabled = false, req
           width: '100%',
           background: 'var(--bg-surface)',
           border: '1px solid var(--border-color)',
-          borderRadius: '8px',
+          borderRadius: '10px',
           zIndex: 1000,
-          maxHeight: '350px',
-          boxShadow: 'var(--shadow-lg)',
+          maxHeight: '320px',
+          boxShadow: '0 20px 40px rgba(0,0,0,0.25)',
+          backdropFilter: 'blur(16px)',
+          WebkitBackdropFilter: 'blur(16px)',
           fontFamily: 'monospace',
           display: 'flex',
           flexDirection: 'column',
@@ -178,12 +183,117 @@ const CustomDropdown = ({ value, onChange, options, label, disabled = false, req
   );
 };
 
+// Entity Name and Toast Message Helpers
+const getEntityName = (pageTitle) => {
+  if (!pageTitle) return 'Record';
+  let cleanTitle = pageTitle.trim();
+  if (cleanTitle.toLowerCase().endsWith('assignments')) return 'License Assignment';
+  if (cleanTitle.toLowerCase().endsWith('software')) return 'Software';
+  if (cleanTitle.toLowerCase().endsWith('employees')) return 'Employee';
+  if (cleanTitle.toLowerCase().endsWith('departments')) return 'Department';
+  if (cleanTitle.toLowerCase().endsWith('licenses')) return 'License';
+  if (cleanTitle.toLowerCase().endsWith('vendors')) return 'Vendor';
+  if (cleanTitle.toLowerCase().endsWith('roles')) return 'Role';
+  if (cleanTitle.toLowerCase().endsWith('users')) return 'User';
+  if (cleanTitle.endsWith('s') && cleanTitle.length > 1) return cleanTitle.slice(0, -1);
+  return cleanTitle;
+};
+
+const getSuccessMessage = (pageTitle, isEdit) => {
+  const entity = getEntityName(pageTitle);
+  if (isEdit) {
+    return `${entity} updated successfully!`;
+  }
+  const lower = entity.toLowerCase();
+  if (lower === 'role') return `New Role created successfully!`;
+  if (lower === 'user') return `New User registered successfully!`;
+  return `New ${entity} added successfully!`;
+};
+
+const getDeleteMessage = (pageTitle) => {
+  const entity = getEntityName(pageTitle);
+  return `${entity} deleted successfully!`;
+};
+
+// Toast Notification Banner Component
+const ToastNotification = ({ toast, onClose }) => {
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => {
+      onClose();
+    }, 3500);
+    return () => clearTimeout(timer);
+  }, [toast, onClose]);
+
+  if (!toast) return null;
+
+  const isDelete = toast.type === 'delete';
+  const isError = toast.type === 'error';
+
+  return createPortal(
+    <div
+      style={{
+        position: 'fixed',
+        top: '24px',
+        right: '24px',
+        zIndex: 9999999,
+        display: 'flex',
+        alignItems: 'center',
+        gap: '0.85rem',
+        padding: '0.9rem 1.4rem',
+        borderRadius: '16px',
+        background: isError
+          ? 'rgba(239, 68, 68, 0.94)'
+          : isDelete
+          ? 'rgba(239, 68, 68, 0.94)'
+          : 'rgba(16, 185, 129, 0.94)',
+        color: '#ffffff',
+        backdropFilter: 'blur(16px)',
+        WebkitBackdropFilter: 'blur(16px)',
+        boxShadow: '0 20px 40px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.25) inset',
+        fontSize: '0.95rem',
+        fontWeight: '600',
+        animation: 'toastSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        maxWidth: '420px',
+        cursor: 'default'
+      }}
+    >
+      <span style={{ fontSize: '1.35rem' }}>
+        {isError ? '⚠️' : isDelete ? '🗑️' : '🎉'}
+      </span>
+      <span style={{ flex: 1, lineHeight: '1.4' }}>{toast.message}</span>
+      <button
+        onClick={onClose}
+        style={{
+          background: 'rgba(255, 255, 255, 0.2)',
+          border: 'none',
+          color: '#ffffff',
+          width: '24px',
+          height: '24px',
+          borderRadius: '50%',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          cursor: 'pointer',
+          fontSize: '0.85rem',
+          marginLeft: '0.5rem',
+          transition: 'background 0.2s'
+        }}
+        title="Close notification"
+      >
+        ✕
+      </button>
+    </div>,
+    document.body
+  );
+};
+
 const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config }) => {
   const { user } = useContext(AuthContext);
   const userRole = user?.role?.toLowerCase() || '';
   const isAdmin = userRole.includes('admin');
   const isManager = userRole.includes('manager');
-  
+
   const location = useLocation();
   const endpoint = config?.endpoint || endpointProp;
   const predefinedColumns = config?.columns || columnsProp || [];
@@ -195,13 +305,14 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
   const [displayColumns, setDisplayColumns] = useState(predefinedColumns);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
-  
+
   // Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [formData, setFormData] = useState({});
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
+  const [toast, setToast] = useState(null);
 
   const tableRef = useRef(null);
 
@@ -209,15 +320,26 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
     fetchData();
   }, [endpoint, location.pathname, config]);
 
+  useEffect(() => {
+    if (isModalOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [isModalOpen]);
+
   const generateColumnsFromData = (items) => {
     if (predefinedColumns && predefinedColumns.length > 0) {
       return predefinedColumns;
     }
     if (items.length === 0) return predefinedColumns;
-    
+
     // Get all keys from the first item
     const allKeys = Object.keys(items[0]);
-    
+
     // Generate columns from all keys
     let generatedColumns = allKeys.map(key => ({
       key,
@@ -226,15 +348,15 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
         .replace(/^./, str => str.toUpperCase()) // Capitalize first letter
         .trim()
     }));
-    
+
     if (!isAdmin && !isManager) {
       generatedColumns = generatedColumns.filter(col => {
         const lowerKey = col.key.toLowerCase();
-        
+
         // Hide sensitive license columns from non-admins
         if (endpoint === '/license') {
           const hiddenLicenseKeys = [
-            'licensekey', 'licensetype', 'purchasedate', 
+            'licensekey', 'licensetype', 'purchasedate',
             'expirydate', 'purchasecost', 'seats', 'licensestatus'
           ];
           if (hiddenLicenseKeys.includes(lowerKey)) {
@@ -269,24 +391,12 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
       const resPayload = (response.data && response.data.data !== undefined) ? response.data.data : response.data;
       const items = Array.isArray(resPayload) ? resPayload : (resPayload ? [resPayload] : []);
       setData(items);
-      
+
       // Generate columns from all database fields
       const cols = generateColumnsFromData(items);
       setDisplayColumns(cols);
-      
-      setLoading(false);
 
-      // Stagger animation for rows
-      setTimeout(() => {
-        anime({
-          targets: '.table-row',
-          translateY: [20, 0],
-          opacity: [0, 1],
-          delay: anime.stagger(60),
-          duration: 400,
-          easing: 'easeOutExpo'
-        });
-      }, 50);
+      setLoading(false);
     } catch (error) {
       console.error(`Error fetching data for ${endpoint}:`, error);
       setErrorMsg('Failed to load data from backend server.');
@@ -312,6 +422,7 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
 
     try {
       await api.delete(`${endpoint}/${id}`);
+      setToast({ message: getDeleteMessage(title), type: 'delete' });
       anime({
         targets: `#row-${id}`,
         translateX: [0, 50],
@@ -323,7 +434,8 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
         }
       });
     } catch (err) {
-      alert(err.response?.data?.message || err.message || 'Failed to delete record.');
+      const msg = err.response?.data?.message || err.message || 'Failed to delete record.';
+      setToast({ message: msg, type: 'error' });
     }
   };
 
@@ -360,11 +472,23 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
     loadSelectOptions();
   };
 
+  // Auto-open Add modal if navigated with action=add or openAdd=true
+  useEffect(() => {
+    const queryParams = new URLSearchParams(location.search);
+    if (queryParams.get('action') === 'add' || queryParams.get('openAdd') === 'true' || location.state?.openAdd) {
+      openAddModal();
+    }
+  }, [location.search, location.state]);
+
   const openEditModal = (item) => {
     setEditingItem(item);
     const initialForm = {};
     formFields.forEach(f => {
-      initialForm[f.name] = item[f.name] !== undefined && item[f.name] !== null ? item[f.name] : '';
+      if (f.type === 'password' || f.name === 'password') {
+        initialForm[f.name] = '';
+      } else {
+        initialForm[f.name] = item[f.name] !== undefined && item[f.name] !== null ? item[f.name] : '';
+      }
     });
     setFormData(initialForm);
     setFormError('');
@@ -425,6 +549,11 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
 
     // Format payload before posting
     const payload = { ...formData };
+    if (editingItem) {
+      if (payload.password === '' || payload.password === null || payload.password === undefined) {
+        delete payload.password;
+      }
+    }
     formFields.forEach(f => {
       if (typeof f.hideIf === 'function' && f.hideIf(payload)) {
         payload[f.name] = null;
@@ -462,8 +591,10 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
       if (editingItem) {
         const id = getItemId(editingItem);
         await api.put(`${endpoint}/${id}`, payload);
+        setToast({ message: getSuccessMessage(title, true), type: 'success' });
       } else {
         await api.post(endpoint, payload);
+        setToast({ message: getSuccessMessage(title, false), type: 'success' });
       }
       setIsModalOpen(false);
       fetchData();
@@ -501,9 +632,11 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
 
   useEffect(() => {
     setSortKey(idKey || (displayColumns[0]?.key || ''));
-    setSearchQuery('');
+    const params = new URLSearchParams(location.search);
+    const initialSearch = params.get('search') || '';
+    setSearchQuery(initialSearch);
     setSortOrder('asc');
-  }, [idKey, endpoint, displayColumns]);
+  }, [idKey, endpoint, displayColumns, location.search]);
 
   const handleHeaderClick = (key) => {
     if (sortKey === key) {
@@ -527,12 +660,12 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
     // Apply license filter from query params (for licenses module)
     const queryParams = new URLSearchParams(location.search);
     const filter = queryParams.get('filter');
-    
+
     if (filter && endpoint === '/license') {
       const today = new Date();
       const thirtyDaysFromNow = new Date();
       thirtyDaysFromNow.setDate(today.getDate() + 30);
-      
+
       if (filter === 'expired') {
         result = result.filter(item => {
           if (!item.expiryDate) return false;
@@ -583,23 +716,31 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
     return result;
   }, [data, searchQuery, sortKey, sortOrder, displayColumns, endpoint, location]);
 
-  // Get row background color based on license expiry status
-  const getRowBgColor = (item) => {
+  // Get row style based on license expiry status
+  const getRowStyle = (item) => {
     if (endpoint === '/license' && item.expiryDate) {
       const today = new Date();
       const expDate = new Date(item.expiryDate);
       const thirtyDaysFromNow = new Date();
       thirtyDaysFromNow.setDate(today.getDate() + 30);
-      
+
       if (expDate < today) {
-        // Expired - red background
-        return 'rgba(220, 38, 38, 0.15)'; // Light red
+        // Expired - red background & red left accent border
+        return {
+          background: 'var(--row-expired-bg)',
+          borderLeft: '6px solid var(--row-expired-border, #dc2626)',
+          status: 'expired'
+        };
       } else if (expDate <= thirtyDaysFromNow) {
-        // Expiring soon - yellow background
-        return 'rgba(234, 179, 8, 0.15)'; // Light yellow
+        // Expiring soon - yellow background & amber left accent border
+        return {
+          background: 'var(--row-warning-bg)',
+          borderLeft: '6px solid var(--row-warning-border, #d97706)',
+          status: 'warning'
+        };
       }
     }
-    return 'transparent';
+    return { background: 'transparent', borderLeft: '6px solid transparent', status: null };
   };
 
   const formatDateValue = (val) => {
@@ -621,7 +762,7 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
       const minutes = String(d.getMinutes()).padStart(2, '0');
       const seconds = String(d.getSeconds()).padStart(2, '0');
       const formattedTime = `${hours}:${minutes}:${seconds}`;
-      
+
       return (
         <div style={{ lineHeight: '1.3' }}>
           <div>{formattedDate}</div>
@@ -649,6 +790,30 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
       if (val === 1) return 'Active';
       if (val === 0 || val === 2) return 'Inactive';
       if (val === 3) return 'Pending';
+    }
+
+    if (lowerKey.includes('expiry') && endpoint === '/license' && val) {
+      const formatted = formatDateValue(val);
+      const today = new Date();
+      const expDate = new Date(val);
+      const thirtyDaysFromNow = new Date();
+      thirtyDaysFromNow.setDate(today.getDate() + 30);
+
+      if (expDate < today) {
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', alignItems: 'flex-start' }}>
+            <span>{formatted}</span>
+            <span className="status-pill status-pill-expired">🚨 EXPIRED</span>
+          </div>
+        );
+      } else if (expDate <= thirtyDaysFromNow) {
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', alignItems: 'flex-start' }}>
+            <span>{formatted}</span>
+            <span className="status-pill status-pill-warning">⚠️ EXPIRING SOON</span>
+          </div>
+        );
+      }
     }
 
     if (lowerKey.includes('date') || lowerKey.endsWith('at') || (typeof val === 'string' && /^\d{4}-\d{2}-\d{2}/.test(val))) {
@@ -785,9 +950,9 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
               ) : (
                 processedData.map((item, idx) => {
                   const id = getItemId(item) || idx;
-                  const rowBgColor = getRowBgColor(item);
+                  const rowStyleInfo = getRowStyle(item);
                   return (
-                    <tr key={id} id={`row-${id}`} className="table-row" style={{ opacity: 1, background: rowBgColor }}>
+                    <tr key={id} id={`row-${id}`} className="table-row" style={{ opacity: 1, background: rowStyleInfo.background, borderLeft: rowStyleInfo.borderLeft }}>
                       {displayColumns.map(col => (
                         <td key={`${id}-${col.key}`}>
                           {renderCellValue(item, col)}
@@ -817,24 +982,31 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
       </div>
 
       {/* Add / Edit Modal */}
-      {isModalOpen && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: 'rgba(15, 23, 42, 0.6)',
-          backdropFilter: 'blur(4px)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 1000
-        }}>
-          <div className="card" style={{ width: '100%', maxWidth: '500px', padding: '2rem', background: 'var(--bg-surface)', minHeight: '600px', maxHeight: '85vh', overflowY: 'auto' }}>
-            <h3 style={{ marginBottom: '1.5rem', fontSize: '1.25rem', fontWeight: 'bold' }}>
-              {editingItem ? `Edit ${title.slice(0, -1)}` : `Add New ${title.slice(0, -1)}`}
-            </h3>
+      {isModalOpen && createPortal(
+        <div className="modal-backdrop" onClick={(e) => { if (e.target === e.currentTarget) setIsModalOpen(false); }}>
+          <div className="modal-content-box" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
+              <h3 style={{ margin: 0, fontSize: '1.35rem', fontWeight: 'bold', color: 'var(--text-primary)' }}>
+                {editingItem ? `Edit ${title.slice(0, -1)}` : `Add New ${title.slice(0, -1)}`}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  fontSize: '1.5rem',
+                  cursor: 'pointer',
+                  color: 'var(--text-secondary)',
+                  lineHeight: 1,
+                  padding: '0.2rem 0.5rem',
+                  borderRadius: '6px'
+                }}
+                title="Close"
+              >
+                ✕
+              </button>
+            </div>
 
             {formError && (
               <div style={{ background: 'var(--danger-bg)', color: 'var(--danger-text)', padding: '0.5rem 1rem', borderRadius: '6px', marginBottom: '1rem', fontSize: '0.85rem' }}>
@@ -842,80 +1014,101 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
               </div>
             )}
 
-            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              {formFields.map(field => {
-                if (typeof field.hideIf === 'function' && field.hideIf(formData)) {
-                  return null;
-                }
-                const isRequired = typeof field.required === 'function' ? field.required(formData) : field.required;
-                const isDependentField = field.dependsOn && field.filterKey;
-                const parentValue = isDependentField ? formData[field.dependsOn] : null;
-                const isDisabled = isDependentField && !parentValue;
-                
-                let filteredOptions = optionsMap[field.name] || [];
-                if (isDependentField && parentValue && optionsMap[field.name]) {
-                  filteredOptions = optionsMap[field.name].filter(opt => 
-                    opt[field.filterKey] == parentValue
-                  );
-                }
-                
-                return (
-                  <div key={field.name}>
-                    <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '600', color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>
-                      {field.label.toUpperCase()} {isRequired && '*'} {isDependentField && !parentValue && <span style={{color: 'var(--accent-primary)', fontSize: '0.75rem'}}>(Select {formFields.find(f => f.name === field.dependsOn)?.label} first)</span>}
-                    </label>
-                    {field.type === 'select' ? (
-                      field.options ? (
-                        <select
+            <form onSubmit={handleSubmit} className="modal-form-container">
+              <div className="modal-form-grid">
+                {formFields.map(field => {
+                  if (typeof field.hideIf === 'function' && field.hideIf(formData)) {
+                    return null;
+                  }
+                  const isRequired = typeof field.required === 'function'
+                    ? field.required(formData, editingItem)
+                    : (editingItem && (field.type === 'password' || field.name === 'password') ? false : field.required);
+
+                  const displayLabel = (editingItem && (field.editLabel || field.name === 'password'))
+                    ? (field.editLabel || 'EDIT PASSWORD').toUpperCase()
+                    : field.label.toUpperCase();
+
+                  const fieldPlaceholder = (editingItem && (field.type === 'password' || field.name === 'password'))
+                    ? (field.placeholder || '(leave blank to keep unchanged)')
+                    : field.placeholder;
+
+                  const isDependentField = field.dependsOn && field.filterKey;
+                  const parentValue = isDependentField ? formData[field.dependsOn] : null;
+                  const isDisabled = isDependentField && !parentValue;
+
+                  let filteredOptions = optionsMap[field.name] || [];
+                  if (isDependentField && parentValue && optionsMap[field.name]) {
+                    filteredOptions = optionsMap[field.name].filter(opt =>
+                      opt[field.filterKey] == parentValue
+                    );
+                  }
+
+                  const isFullWidth = field.type === 'textarea' || field.fullWidth || field.name === 'licenseKey' || field.name === 'description' || field.name === 'notes';
+
+                  return (
+                    <div key={field.name} className={`modal-form-field ${isFullWidth ? 'full-width' : ''}`}>
+                      <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '600', color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>
+                        {displayLabel} {isRequired && '*'} {isDependentField && !parentValue && <span style={{ color: 'var(--accent-primary)', fontSize: '0.75rem' }}>(Select {formFields.find(f => f.name === field.dependsOn)?.label} first)</span>}
+                      </label>
+                      {field.type === 'select' ? (
+                        field.options ? (
+                          <select
+                            value={formData[field.name] !== undefined ? formData[field.name] : ''}
+                            onChange={(e) => handleInputChange(field.name, e.target.value)}
+                            required={isRequired}
+                            disabled={isDisabled}
+                            style={{ opacity: isDisabled ? 0.6 : 1, cursor: isDisabled ? 'not-allowed' : 'pointer' }}
+                          >
+                            <option value="">-- Select {field.label} --</option>
+                            {field.options.map(opt => (
+                              <option key={typeof opt === 'object' ? opt.value : opt} value={typeof opt === 'object' ? opt.value : opt}>
+                                {typeof opt === 'object' ? opt.label : opt}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <CustomDropdown
+                            value={formData[field.name] !== undefined ? formData[field.name] : ''}
+                            onChange={(val) => handleInputChange(field.name, val)}
+                            options={filteredOptions}
+                            label={field.label}
+                            disabled={isDisabled}
+                            required={isRequired}
+                            labelKey={field.labelKey}
+                            valueKey={field.valueKey}
+                          />
+                        )
+                      ) : (
+                        <input
+                          type={field.type || 'text'}
                           value={formData[field.name] !== undefined ? formData[field.name] : ''}
                           onChange={(e) => handleInputChange(field.name, e.target.value)}
                           required={isRequired}
-                          disabled={isDisabled}
-                          style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '8px', border: '1px solid var(--border-color)', background: isDisabled ? 'var(--bg-tertiary)' : 'var(--bg-main)', color: 'var(--text-primary)', fontSize: '0.9rem', opacity: isDisabled ? 0.6 : 1, cursor: isDisabled ? 'not-allowed' : 'pointer' }}
-                        >
-                          <option value="">-- Select {field.label} --</option>
-                          {field.options.map(opt => (
-                            <option key={typeof opt === 'object' ? opt.value : opt} value={typeof opt === 'object' ? opt.value : opt}>
-                              {typeof opt === 'object' ? opt.label : opt}
-                            </option>
-                          ))}
-                        </select>
-                      ) : (
-                        <CustomDropdown
-                          value={formData[field.name] !== undefined ? formData[field.name] : ''}
-                          onChange={(val) => handleInputChange(field.name, val)}
-                          options={filteredOptions}
-                          label={field.label}
-                          disabled={isDisabled}
-                          required={isRequired}
-                          labelKey={field.labelKey}
-                          valueKey={field.valueKey}
+                          placeholder={fieldPlaceholder}
                         />
-                      )
-                    ) : (
-                      <input
-                        type={field.type || 'text'}
-                        value={formData[field.name] !== undefined ? formData[field.name] : ''}
-                        onChange={(e) => handleInputChange(field.name, e.target.value)}
-                        required={isRequired}
-                        style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-main)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
-                      />
-                    )}
-                  </div>
-                );
-              })}
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1rem' }}>
-                <button type="button" onClick={() => setIsModalOpen(false)} className="btn btn-secondary">
+              <div className="modal-form-actions">
+                <button type="button" onClick={() => setIsModalOpen(false)} className="btn btn-secondary" style={{ minWidth: '110px' }}>
                   Cancel
                 </button>
-                <button type="submit" disabled={saving} className="btn btn-primary">
+                <button type="submit" disabled={saving} className="btn btn-primary" style={{ minWidth: '130px' }}>
                   {saving ? 'Saving...' : (editingItem ? 'Save Changes' : 'Create')}
                 </button>
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
+      )}
+
+      {/* Success / Delete Toast Notification Popup */}
+      {toast && (
+        <ToastNotification toast={toast} onClose={() => setToast(null)} />
       )}
     </div>
   );

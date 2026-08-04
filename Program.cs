@@ -6,7 +6,6 @@ using Microsoft.EntityFrameworkCore;
 using Licentra.API.Middleware;
 using Licentra.API.Interfaces.Employees;
 using Licentra.API.Repositories.Employees;
-using Licentra.API.Interfaces.Employees;
 using Licentra.API.Services.Employees;
 using Licentra.API.Interfaces.Roles;
 using Licentra.API.Repositories.Roles;
@@ -28,15 +27,12 @@ using Licentra.API.Repositories.LicenseAssignments;
 using Licentra.API.Services.LicenseAssignments;
 using Licentra.API.Interfaces.AuditLogs;
 using Licentra.API.Repositories.AuditLogs;
-using Licentra.API.Interfaces.AuditLogs;
 using Licentra.API.Services.AuditLogs;
 using Licentra.API.Interfaces.Security;
 using Licentra.API.Services.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
-using Licentra.API.Interfaces.Security;
-using Licentra.API.Services.Security;
 using Licentra.API.Interfaces.Auth;
 using Licentra.API.Services.Auth;
 using Microsoft.OpenApi.Models;
@@ -218,18 +214,15 @@ namespace Licentra.API
             }
 
             // Configure the HTTP request pipeline.
-           
-                app.UseSwagger();
-                app.UseSwaggerUI();
-            
-            // Configure the HTTP request pipeline.
             if (app.Environment.IsDevelopment())
             {
                 app.UseSwagger();
                 app.UseSwaggerUI();
             }
-
+            else
+            {
                 app.UseHttpsRedirection();
+            }
 
                 app.UseMiddleware<ExceptionMiddleware>();
 
