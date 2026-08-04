@@ -49,7 +49,7 @@ public partial class LicentraDbContext : DbContext
         modelBuilder.Entity<Employee>(entity =>
         {
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getdate())");
-            entity.Property(e => e.EmploymentStatus).HasDefaultValue("Active");
+            entity.Property(e => e.EmploymentStatus).HasDefaultValue("Full Time");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
 
             entity.HasOne(d => d.Department).WithMany(p => p.Employees)

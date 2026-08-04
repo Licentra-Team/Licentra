@@ -2,7 +2,7 @@ import React, { useEffect, useState, useContext, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import anime from 'animejs';
 import { Link, useNavigate } from 'react-router-dom';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, AreaChart, Area, Label } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, AreaChart, Area, Label, Legend } from 'recharts';
 import api from '../services/api';
 import { AuthContext } from '../contexts/AuthContext';
 
@@ -262,15 +262,20 @@ const Dashboard = () => {
     return stats;
   }, [counts, complianceFlagsCount, isAdmin, totalLic, totalAsg, seatPercent]);
 
-  let trendingModules = [
-    { name: 'Licenses', icon: '🔑', iconBg: '#f0fdf4', iconColor: '#16a34a', path: '/licenses', animClass: 'icon-wiggle' },
-    { name: 'Assignments', icon: '📝', iconBg: '#fff7ed', iconColor: '#ea580c', path: '/assignments', animClass: 'icon-write' },
+  const trendingModules = [
+    { name: 'Assigned', icon: '📥', iconBg: '#fff7ed', iconColor: '#ea580c', path: '/assigned', animClass: 'icon-write' },
     { name: 'Employees', icon: '👥', iconBg: '#f0fdfa', iconColor: '#0d9488', path: '/employees', animClass: 'icon-float' },
     { name: 'Software', icon: '💿', iconBg: '#eef2ff', iconColor: '#6366f1', path: '/software', animClass: 'icon-spin' },
-    { name: 'Vendors', icon: '🏢', iconBg: '#faf5ff', iconColor: '#9333ea', path: '/vendors', animClass: 'icon-bounce' }
+    { name: 'Departments', icon: '🏛️', iconBg: '#f1f5f9', iconColor: '#64748b', path: '/departments', animClass: 'icon-wiggle' }
   ];
 
+  if (isAdmin || isManager) {
+    trendingModules.unshift({ name: 'Licenses', icon: '🔑', iconBg: '#f0fdf4', iconColor: '#16a34a', path: '/licenses', animClass: 'icon-wiggle' });
+    trendingModules.splice(2, 0, { name: 'Assignments', icon: '📝', iconBg: '#fff7ed', iconColor: '#ea580c', path: '/assignments', animClass: 'icon-write' });
+  }
+
   if (isAdmin) {
+    trendingModules.push({ name: 'Vendors', icon: '🏢', iconBg: '#faf5ff', iconColor: '#9333ea', path: '/vendors', animClass: 'icon-bounce' });
     trendingModules.push({ name: 'Audit Logs', icon: '⏱️', iconBg: '#eff6ff', iconColor: '#2563eb', path: '/auditlogs', animClass: 'icon-tick' });
   }
 
@@ -452,6 +457,7 @@ const Dashboard = () => {
                   contentStyle={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-color)', borderRadius: '8px', boxShadow: 'var(--shadow-md)' }}
                   itemStyle={{ color: 'var(--text-primary)' }}
                 />
+                <Legend verticalAlign="top" height={36} iconType="circle" wrapperStyle={{ fontSize: '12px', fontWeight: '600', fill: 'var(--text-primary)' }} />
                 <Area type="monotone" dataKey="total" name="Total Licenses" stroke="#6366f1" strokeWidth={2} fillOpacity={1} fill="url(#colorTotal)" />
                 <Area type="monotone" dataKey="active" name="Active Assignments" stroke="#10b981" strokeWidth={3} fillOpacity={1} fill="url(#colorActive)" />
               </AreaChart>
@@ -518,19 +524,17 @@ const Dashboard = () => {
             📈 Key Metrics & Health
           </div>
           <div style={{ padding: '2rem', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-            <div style={{ marginBottom: '2rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500' }}>
+            <div style={{ margin: '1rem 0' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem', fontSize: '0.95rem', fontWeight: '600' }}>
                 <span>Overall System Health</span>
-                <span style={{ color: 'var(--accent-primary)' }}>100%</span>
+                <span style={{ color: 'var(--accent-primary)', fontSize: '1.05rem' }}>100%</span>
               </div>
-              <div style={{ height: '8px', background: '#f3f4f6', borderRadius: '4px', overflow: 'hidden' }}>
-                <div style={{ height: '100%', width: '100%', background: 'linear-gradient(90deg, #ea580c, #f97316)', borderRadius: '4px' }}></div>
+              <div style={{ height: '12px', background: '#f3f4f6', borderRadius: '6px', overflow: 'hidden' }}>
+                <div style={{ height: '100%', width: '100%', background: 'linear-gradient(90deg, #ea580c, #f97316)', borderRadius: '6px' }}></div>
               </div>
             </div>
-
-            <div style={{ marginTop: 'auto', display: 'flex', justifyContent: 'flex-end' }}>
-              <Link to="/assignments" className="btn btn-primary" style={{ padding: '0.5rem 1.5rem', fontWeight: 'bold', textDecoration: 'none' }}>ALLOCATE</Link>
-              {isFlagsModalOpen && createPortal(
+          </div>
+          {isFlagsModalOpen && createPortal(
         <div className="modal-backdrop" onClick={(e) => { if (e.target === e.currentTarget) setIsFlagsModalOpen(false); }}>
           <div className="modal-content-box" style={{ maxWidth: '680px' }} onClick={(e) => e.stopPropagation()}>
             {/* Modal Header */}
@@ -634,10 +638,6 @@ const Dashboard = () => {
             </div>
           </div>
         </div>
-
-      </div>
-
-    </div>
   );
 };
 

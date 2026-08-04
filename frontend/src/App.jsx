@@ -71,7 +71,7 @@ const entityConfigs = {
       { name: 'departmentId', label: 'Department', type: 'select', endpoint: '/departments', valueKey: 'departmentId', labelKey: 'departmentName', required: true },
       { name: 'designation', label: 'Designation', required: true },
       { name: 'joiningDate', label: 'Joining Date', type: 'date', required: true, defaultValue: () => new Date().toISOString().split('T')[0] },
-      { name: 'employmentStatus', label: 'Employment Status', type: 'select', options: ['Active', 'Inactive', 'On Leave', 'Terminated'], required: true, defaultValue: 'Active' }
+      { name: 'employmentStatus', label: 'Employment Status', type: 'select', options: ['Intern', 'Full Time', 'Part Time', 'Contract'], required: true, defaultValue: 'Full Time' }
     ]
   },
   licenses: {
@@ -258,6 +258,15 @@ function App() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(
     typeof window !== 'undefined' ? window.innerWidth < 1024 : false
   );
+
+  React.useEffect(() => {
+    const savedTheme = localStorage.getItem('licentra_theme');
+    if (savedTheme === 'dark') {
+      document.body.classList.add('dark-theme');
+    } else {
+      document.body.classList.remove('dark-theme');
+    }
+  }, []);
 
   return (
     <div className="app-container">

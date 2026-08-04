@@ -313,6 +313,7 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
   const [toast, setToast] = useState(null);
+  const [deleteConfirm, setDeleteConfirm] = useState({ isOpen: false, item: null });
 
   const tableRef = useRef(null);
 
@@ -332,22 +333,26 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
   }, [isModalOpen]);
 
   const generateColumnsFromData = (items) => {
-    if (predefinedColumns && predefinedColumns.length > 0) {
+    // If the user is NOT an admin, respect the predefined column filter
+    if (!isAdmin && predefinedColumns && predefinedColumns.length > 0) {
       return predefinedColumns;
     }
+    
     if (items.length === 0) return predefinedColumns;
 
     // Get all keys from the first item
     const allKeys = Object.keys(items[0]);
 
-    // Generate columns from all keys
-    let generatedColumns = allKeys.map(key => ({
-      key,
-      label: key
-        .replace(/([A-Z])/g, ' $1') // Add space before capital letters
-        .replace(/^./, str => str.toUpperCase()) // Capitalize first letter
-        .trim()
-    }));
+    // Generate columns from all keys, filtering out complex nested object references to keep table neat
+    let generatedColumns = allKeys
+      .filter(key => typeof items[0][key] !== 'object' || items[0][key] === null)
+      .map(key => ({
+        key,
+        label: key
+          .replace(/([A-Z])/g, ' $1') // Add space before capital letters
+          .replace(/^./, str => str.toUpperCase()) // Capitalize first letter
+          .trim()
+      }));
 
     if (!isAdmin && !isManager) {
       generatedColumns = generatedColumns.filter(col => {
@@ -374,6 +379,17 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
 
         return !lowerKey.includes('assignedby') && !lowerKey.includes('createdat');
       });
+    }
+
+    // Interchange Column Positions of IsActive and EmploymentStatus for Employees
+    if (endpoint === '/employees') {
+      const activeIdx = generatedColumns.findIndex(c => c.key.toLowerCase() === 'isactive');
+      const statusIdx = generatedColumns.findIndex(c => c.key.toLowerCase() === 'employmentstatus');
+      if (activeIdx !== -1 && statusIdx !== -1) {
+        const temp = generatedColumns[activeIdx];
+        generatedColumns[activeIdx] = generatedColumns[statusIdx];
+        generatedColumns[statusIdx] = temp;
+      }
     }
 
     return generatedColumns;
@@ -415,14 +431,22 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
     return altKey ? item[altKey] : null;
   };
 
-  const handleDelete = async (item) => {
+  const handleDelete = (item) => {
     const id = getItemId(item);
     if (!id) return;
-    if (!window.confirm('Are you sure you want to delete this record?')) return;
+    setDeleteConfirm({ isOpen: true, item });
+  };
+
+  const confirmDelete = async () => {
+    const item = deleteConfirm.item;
+    const id = getItemId(item);
+    if (!id) return;
 
     try {
       await api.delete(`${endpoint}/${id}`);
       setToast({ message: getDeleteMessage(title), type: 'delete' });
+      
+      // Animate row removal smoothly
       anime({
         targets: `#row-${id}`,
         translateX: [0, 50],
@@ -436,6 +460,8 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
     } catch (err) {
       const msg = err.response?.data?.message || err.message || 'Failed to delete record.';
       setToast({ message: msg, type: 'error' });
+    } finally {
+      setDeleteConfirm({ isOpen: false, item: null });
     }
   };
 
@@ -1150,6 +1176,108 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
                 </button>
               </div>
             </form>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* Custom Liquid Glass Delete Confirmation Modal */}
+      {deleteConfirm.isOpen && createPortal(
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          width: '100vw',
+          height: '100vh',
+          background: 'rgba(5, 10, 20, 0.82)',
+          backdropFilter: 'blur(16px)',
+          WebkitBackdropFilter: 'blur(16px)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 99999,
+          animation: 'modalBackdropFade 0.35s ease-out'
+        }}>
+          <div style={{
+            width: '90%',
+            maxWidth: '440px',
+            background: 'var(--bg-main)',
+            border: '2px solid rgba(239, 68, 68, 0.45)',
+            borderRadius: '28px',
+            padding: '2.75rem 2.25rem',
+            textAlign: 'center',
+            boxShadow: '0 30px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(239, 68, 68, 0.22)',
+            animation: 'modalPopUp 0.35s cubic-bezier(0.16, 1, 0.3, 1)',
+            zIndex: 100000
+          }}>
+            <div style={{
+              width: '64px',
+              height: '64px',
+              background: 'rgba(239, 68, 68, 0.12)',
+              color: '#ef4444',
+              borderRadius: '50%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: '2rem',
+              margin: '0 auto 1.5rem auto'
+            }}>
+              ⚠️
+            </div>
+            
+            <h3 style={{
+              fontSize: '1.4rem',
+              fontWeight: '700',
+              color: 'var(--text-primary)',
+              marginBottom: '0.75rem'
+            }}>
+              Delete Record
+            </h3>
+            
+            <p style={{
+              fontSize: '0.95rem',
+              color: 'var(--text-secondary)',
+              lineHeight: '1.5',
+              marginBottom: '2rem'
+            }}>
+              Are you sure you want to delete this record? This action cannot be undone.
+            </p>
+
+            <div style={{
+              display: 'flex',
+              gap: '1rem',
+              justifyContent: 'center'
+            }}>
+              <button 
+                type="button" 
+                onClick={() => setDeleteConfirm({ isOpen: false, item: null })} 
+                className="btn btn-secondary" 
+                style={{ 
+                  flex: 1, 
+                  padding: '0.8rem', 
+                  borderRadius: '12px',
+                  fontWeight: '600'
+                }}
+              >
+                Cancel
+              </button>
+              <button 
+                type="button" 
+                onClick={confirmDelete} 
+                className="btn btn-danger" 
+                style={{ 
+                  flex: 1, 
+                  padding: '0.8rem', 
+                  borderRadius: '12px',
+                  fontWeight: '600',
+                  background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
+                  color: '#fff',
+                  border: 'none'
+                }}
+              >
+                Delete
+              </button>
+            </div>
           </div>
         </div>,
         document.body
