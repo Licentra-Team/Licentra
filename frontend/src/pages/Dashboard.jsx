@@ -53,6 +53,7 @@ const Dashboard = () => {
   const { user } = useContext(AuthContext);
   const userRole = user?.role?.toLowerCase() || '';
   const isAdmin = userRole.includes('admin');
+  const isManager = userRole.includes('manager');
   const navigate = useNavigate();
   const [counts, setCounts] = useState({ software: null, licenses: null, assignments: null, auditLogs: null });
   const [deptChartData, setDeptChartData] = useState([]);
@@ -309,6 +310,7 @@ const Dashboard = () => {
           </div>
         </div>
 
+        {isAdmin && (
         <div className="hero-buttons-grid">
           <Link to="/licenses?action=add" className="btn btn-primary hero-action-btn" style={{ textDecoration: 'none' }}>
             Register License &rarr;
@@ -335,6 +337,14 @@ const Dashboard = () => {
             Register User &rarr;
           </Link>
         </div>
+        )}
+        {isManager && !isAdmin && (
+        <div className="hero-buttons-grid">
+          <Link to="/assignments?action=add" className="btn btn-primary hero-action-btn" style={{ textDecoration: 'none' }}>
+            Assign License &rarr;
+          </Link>
+        </div>
+        )}
       </div>
 
       {/* Top Stats */}

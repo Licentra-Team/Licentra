@@ -37,7 +37,7 @@ const Navbar = ({ isSidebarCollapsed, setIsSidebarCollapsed }) => {
 
         // Modules
         const modules = [
-          { id: 'm1', title: 'Dashboard', subtitle: 'Overview & Key Analytics', category: 'Module', path: '/dashboard', icon: '📊' },
+          { id: 'm1', title: 'Dashboard', subtitle: 'Overview & Key Analytics', category: 'Module', path: '/dashboard', icon: '📈' },
           { id: 'm2', title: 'Licenses', subtitle: 'Manage Software Licenses', category: 'Module', path: '/licenses', icon: '🔑' },
           { id: 'm3', title: 'Assignments', subtitle: 'Employee License Allocations', category: 'Module', path: '/assignments', icon: '📋' },
           { id: 'm4', title: 'Employees', subtitle: 'Staff & Personnel Directory', category: 'Module', path: '/employees', icon: '👥' },
@@ -214,10 +214,10 @@ const Navbar = ({ isSidebarCollapsed, setIsSidebarCollapsed }) => {
 
   return (
     <div className="top-navbar">
-      <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
+      <div className="navbar-left">
         <div style={{ fontWeight: 'bold', fontSize: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           <div style={{ background: 'var(--accent-gradient)', width: '30px', height: '30px', borderRadius: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white' }}>L</div>
-          <span>LICENTRA <span style={{fontSize: '0.6rem', color: 'var(--accent-primary)', verticalAlign: 'middle', marginLeft: '2px'}}>LICENSE HUB</span></span>
+          <span className={`navbar-brand-text ${isSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>LICENTRA <span style={{fontSize: '0.6rem', color: 'var(--accent-primary)', verticalAlign: 'middle', marginLeft: '2px'}}>LICENSE HUB</span></span>
         </div>
         
         {/* Hamburger Toggle */}
@@ -268,7 +268,7 @@ const Navbar = ({ isSidebarCollapsed, setIsSidebarCollapsed }) => {
       </div>
 
       {/* Interactive Search Bar */}
-      <div ref={searchRef} style={{ position: 'relative', width: '360px' }}>
+      <div ref={searchRef} className="navbar-search-container">
         <input 
           type="text" 
           placeholder="Search Application or People Here..." 
@@ -340,8 +340,8 @@ const Navbar = ({ isSidebarCollapsed, setIsSidebarCollapsed }) => {
         )}
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-        <div style={{ display: 'flex', gap: '2px', background: 'rgba(255,255,255,0.05)', padding: '4px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)' }}>
+      <div className="navbar-right">
+        <div className="navbar-font-controls">
           <button 
             className={`btn-icon ${fontSize === 'small' ? 'active' : ''}`} 
             onClick={() => setFontSize('small')}
@@ -384,7 +384,7 @@ const Navbar = ({ isSidebarCollapsed, setIsSidebarCollapsed }) => {
             onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'}
             onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
           >
-            <div style={{ textAlign: 'right', lineHeight: '1.2' }}>
+            <div style={{ textAlign: 'right', lineHeight: '1.2' }} className="navbar-user-info">
               <div style={{ fontSize: '0.8rem', fontWeight: 'bold' }}>{user.username || 'User'}</div>
               <div style={{ fontSize: '0.6rem', color: 'var(--accent-primary)', fontWeight: '700', textTransform: 'uppercase' }}>{user.role || 'User'}</div>
             </div>
