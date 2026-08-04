@@ -268,7 +268,7 @@ const Navbar = ({ isSidebarCollapsed, setIsSidebarCollapsed }) => {
       </div>
 
       {/* Interactive Search Bar */}
-      <div ref={searchRef} className="navbar-search-container">
+      <div ref={searchRef} className={`navbar-search-container ${!isSidebarCollapsed ? 'sidebar-expanded' : ''}`}>
         <input 
           type="text" 
           placeholder="Search Application or People Here..." 
@@ -281,6 +281,25 @@ const Navbar = ({ isSidebarCollapsed, setIsSidebarCollapsed }) => {
           onFocus={() => setIsSearchOpen(true)}
           style={{ width: '100%' }}
         />
+        <button 
+          className="mobile-search-trigger"
+          onClick={() => {
+            // Expand sidebar so user can use full search, or toggle a local state if preferred.
+            setIsSidebarCollapsed(true);
+          }}
+          title="Search"
+          style={{
+            background: 'transparent',
+            border: 'none',
+            color: 'white',
+            fontSize: '1.2rem',
+            cursor: 'pointer',
+            padding: '0.25rem 0.5rem',
+            display: 'none' /* Handled by responsive CSS media queries */
+          }}
+        >
+          🔍
+        </button>
 
         {/* Search Results Dropdown */}
         {isSearchOpen && searchQuery.trim() !== '' && (
