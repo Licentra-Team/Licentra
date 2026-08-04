@@ -387,6 +387,10 @@ a {
   flex-shrink: 0;
 }
 
+.navbar-home-btn {
+  display: none !important;
+}
+
 .navbar-search-container {
   position: relative;
   width: 360px;
@@ -452,6 +456,10 @@ a {
   }
 
   /* Home Button Hover Effects */
+  .navbar-home-btn {
+    display: flex !important;
+  }
+
   .navbar-home-btn:hover {
     background: rgba(255, 255, 255, 0.15) !important;
     border-color: rgba(255, 255, 255, 0.3) !important;
