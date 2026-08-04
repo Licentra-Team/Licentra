@@ -346,7 +346,7 @@ a {
   left: 0;
   right: 0;
   height: 64px;
-  background: rgba(11, 28, 60, 0.88);
+  background: var(--navbar-bg);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   color: var(--navbar-text);
@@ -360,7 +360,7 @@ a {
 }
 
 .dark-theme .top-navbar {
-  background: rgba(2, 6, 23, 0.88);
+  background: var(--navbar-bg);
   border-bottom-color: rgba(255, 255, 255, 0.05);
 }
 
@@ -1384,6 +1384,13 @@ body.dark-mode .collapsed-field-btn.active {
   /* Show Home button linked to Dashboard on mobile view only */
   .navbar-home-btn {
     display: flex !important;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .navbar-home-btn:hover {
+    background: rgba(255, 255, 255, 0.18) !important;
+    border-color: rgba(255, 255, 255, 0.3) !important;
   }
 
   .main-layout {
@@ -1671,7 +1678,7 @@ body.dark-mode .modal-backdrop,
   max-width: 1280px;
   height: 88vh;
   padding: 2.25rem 2.5rem 2rem 2.5rem;
-  background: rgba(255, 255, 255, 0.88);
+  background: var(--bg-surface);
   backdrop-filter: blur(24px) saturate(200%);
   -webkit-backdrop-filter: blur(24px) saturate(200%);
   display: flex;
@@ -1691,7 +1698,7 @@ body.dark-mode .modal-backdrop,
 [data-theme="dark"] .modal-content-box,
 body.dark-mode .modal-content-box,
 .dark-theme .modal-content-box {
-  background: rgba(30, 41, 59, 0.88);
+  background: var(--bg-surface);
   border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
 }
