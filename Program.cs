@@ -33,6 +33,7 @@ using Licentra.API.Services.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using System.IdentityModel.Tokens.Jwt;
 using Licentra.API.Interfaces.Auth;
 using Licentra.API.Services.Auth;
 using Microsoft.OpenApi.Models;
