@@ -557,7 +557,7 @@ a {
   flex-direction: column;
   align-items: center;
   gap: 16px;
-  z-index: 40;
+  z-index: 300;
 }
 
 .radial-rotary-btn {
@@ -673,7 +673,7 @@ a {
   align-items: center;
   gap: 0.65rem;
   padding: 0.45rem 1rem 0.45rem 0.45rem;
-  border-radius: 50px;
+  border-radius: 50px !important;
   background: var(--bg-surface);
   border: 1.5px solid var(--border-color);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.07);
@@ -695,7 +695,7 @@ a {
   background: var(--bg-surface);
   border-color: var(--accent-primary);
   box-shadow: 0 10px 28px rgba(249, 115, 22, 0.3);
-  z-index: 300 !important;
+  z-index: 250 !important;
 }
 
 .radial-nav-link.active {
@@ -1277,30 +1277,45 @@ body.dark-mode .collapsed-field-btn.active {
    RESPONSIVE BREAKPOINTS
    ======================================== */
 
-/* --- Tablet (≤ 1024px) --- */
+/* --- Tablet & Mobile Overlay (≤ 1024px) --- */
 @media (max-width: 1024px) {
-  .content-container {
-    margin-left: 70px;
-    padding: 1.5rem;
-  }
-
-  .sidebar {
-    width: 70px;
-  }
-
-  .sidebar .nav-link-text {
-    display: none;
-  }
-
-  .sidebar .nav-link {
-    justify-content: center;
-    padding: 0.85rem 0;
-    margin-right: 0;
-    border-radius: 0;
-  }
-
+  /* Content container stays fixed at 100% width on tablet/mobile and never shifts when expanding sidebar */
+  .content-container,
   .content-container.collapsed {
-    margin-left: 70px;
+    margin-left: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    padding: 1.25rem 1rem !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Sidebar becomes a smooth overlay drawer on tablet & mobile */
+  .sidebar,
+  .sidebar.radial-sidebar {
+    position: fixed !important;
+    top: 64px;
+    left: 0;
+    width: 340px !important;
+    max-width: 85vw !important;
+    height: calc(100vh - 64px) !important;
+    z-index: 1000 !important;
+    transform: translateX(0);
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    box-shadow: 10px 0 40px rgba(0, 0, 0, 0.4) !important;
+  }
+
+  .sidebar.collapsed,
+  .sidebar.radial-sidebar.collapsed {
+    transform: translateX(-100%) !important;
+  }
+
+  /* Show module name text labels when sidebar is expanded on tablet/mobile */
+  .sidebar:not(.collapsed) .nav-link-text,
+  .sidebar:not(.collapsed) .radial-label {
+    display: inline-block !important;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-primary);
   }
 
   .search-bar {
@@ -1311,8 +1326,64 @@ body.dark-mode .collapsed-field-btn.active {
 /* --- Small Tablet / Large Phone (≤ 768px) --- */
 @media (max-width: 768px) {
   .top-navbar {
-    padding: 0 1rem;
+    padding: 0 0.75rem;
     height: 56px;
+  }
+
+  /* Mobile optimization for radial menu item pills & text labels */
+  .radial-nav-link {
+    padding: 0.35rem 0.75rem 0.35rem 0.35rem !important;
+    gap: 0.45rem !important;
+  }
+
+  .radial-label {
+    font-size: 0.78rem !important;
+    font-weight: 600 !important;
+    white-space: nowrap !important;
+    max-width: 140px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  .navbar-left {
+    gap: 0.5rem;
+  }
+
+  /* Hide Licentra title when sidebar is collapsed on mobile to provide space for search and icons */
+  .navbar-brand-text.collapsed {
+    display: none !important;
+  }
+
+  /* Show Licentra title only when sidebar is expanded on mobile */
+  .navbar-brand-text.expanded {
+    display: inline-block !important;
+    font-size: 0.95rem;
+    white-space: nowrap;
+  }
+
+  .navbar-search-container {
+    margin-left: 0.5rem;
+    flex: 1;
+    min-width: 100px;
+  }
+
+  .navbar-right {
+    gap: 0.5rem;
+  }
+
+  /* Hide username & role text on mobile view so profile section displays as icon only */
+  .navbar-user-info {
+    display: none !important;
+  }
+
+  /* Hide font size increase/decrease buttons (A-, A, A+) on mobile view */
+  .navbar-font-controls {
+    display: none !important;
+  }
+
+  /* Show Home button linked to Dashboard on mobile view only */
+  .navbar-home-btn {
+    display: flex !important;
   }
 
   .main-layout {
@@ -1338,11 +1409,9 @@ body.dark-mode .collapsed-field-btn.active {
     display: inline;
   }
 
-  .sidebar .nav-link {
+  .sidebar .radial-nav-link {
     justify-content: flex-start;
-    padding: 0.85rem 1.5rem;
-    margin-right: 1rem;
-    border-radius: 0 12px 12px 0;
+    border-radius: 50px !important;
   }
 
   .sidebar.collapsed {
@@ -1350,11 +1419,21 @@ body.dark-mode .collapsed-field-btn.active {
     width: 260px;
   }
 
-  /* Content takes full width */
+  /* Content takes full 100% width on mobile without right-side empty space */
   .content-container,
   .content-container.collapsed {
-    margin-left: 0;
-    padding: 1.25rem;
+    margin-left: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    padding: 1.25rem 0.85rem !important;
+    box-sizing: border-box !important;
+  }
+
+  .hero-banner {
+    padding: 1.75rem 1.25rem !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
   }
 
   /* Search bar responsive */
@@ -1403,7 +1482,18 @@ body.dark-mode .collapsed-field-btn.active {
 
   .content-container,
   .content-container.collapsed {
-    padding: 0.75rem;
+    margin-left: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    padding: 0.75rem !important;
+    box-sizing: border-box !important;
+  }
+
+  .hero-banner {
+    padding: 1.25rem 1rem !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
   }
 
   .card {

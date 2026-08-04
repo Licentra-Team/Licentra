@@ -273,7 +273,7 @@ function App() {
       {user && <Navbar isSidebarCollapsed={isSidebarCollapsed} setIsSidebarCollapsed={setIsSidebarCollapsed} />}
       
       <div className={user ? "main-layout" : ""}>
-        {user && <Sidebar isCollapsed={isSidebarCollapsed} />}
+        {user && <Sidebar isCollapsed={isSidebarCollapsed} setIsCollapsed={setIsSidebarCollapsed} />}
         {user && (
           <div 
             className={`sidebar-overlay ${!isSidebarCollapsed ? 'visible' : ''}`} 

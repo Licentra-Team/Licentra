@@ -217,7 +217,7 @@ const Navbar = ({ isSidebarCollapsed, setIsSidebarCollapsed }) => {
       <div className="navbar-left">
         <div style={{ fontWeight: 'bold', fontSize: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           <div style={{ background: 'var(--accent-gradient)', width: '30px', height: '30px', borderRadius: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white' }}>L</div>
-          <span className={`navbar-brand-text ${isSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>LICENTRA <span style={{ fontSize: '0.6rem', color: 'var(--accent-primary)', verticalAlign: 'middle', marginLeft: '2px' }}>LICENSE HUB</span></span>
+          <span className={`navbar-brand-text ${isSidebarCollapsed ? 'collapsed' : 'expanded'}`}>LICENTRA <span style={{ fontSize: '0.6rem', color: 'var(--accent-primary)', verticalAlign: 'middle', marginLeft: '2px' }}>LICENSE HUB</span></span>
         </div>
 
         {/* Hamburger Toggle */}

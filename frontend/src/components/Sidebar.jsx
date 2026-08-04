@@ -23,7 +23,7 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
 
   if (isAdmin || isManager) {
     navItems.splice(1, 0, { name: 'Licenses', path: '/licenses', icon: '🔑' });
-    navItems.splice(2, 0, { name: 'Assignments', path: '/assignments', icon: '📝' });
+    navItems.splice(2, 0, { name: 'License\nAssignments', path: '/assignments', icon: '📝' });
   }
 
   if (isAdmin) {
@@ -63,6 +63,11 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
   const handlePointerDown = (e) => {
     if (isCollapsed) return;
     if (e.button !== undefined && e.button !== 0) return;
+
+    // Ignore drag initialization when user clicks directly on hub button or stepper arrows
+    if (e.target && e.target.closest && (e.target.closest('.radial-hub') || e.target.closest('.radial-rotary-btn'))) {
+      return;
+    }
 
     if (e.target && e.target.setPointerCapture && e.pointerId !== undefined) {
       try {
@@ -136,10 +141,20 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
     };
   }, [isCollapsed, anglePerItem]);
 
+  const [windowWidth, setWindowWidth] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth : 1200
+  );
+
+  useEffect(() => {
+    const handleResize = () => setWindowWidth(window.innerWidth);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
   const rotateNext = () => setRotationAngle((prev) => prev - anglePerItem);
   const rotatePrev = () => setRotationAngle((prev) => prev + anglePerItem);
 
-  const radius = 165;
+  const radius = windowWidth <= 480 ? 122 : windowWidth <= 768 ? 138 : 165;
   if (isCollapsed) {
     return (
       <aside className="sidebar radial-sidebar collapsed">
@@ -148,7 +163,13 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
           <button
             type="button"
             className="radial-hub mini-hub"
-            onClick={() => setIsCollapsed && setIsCollapsed(false)}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (setIsCollapsed) {
+                setIsCollapsed(false);
+              }
+            }}
             title="Maximize Radial Menu"
             aria-label="Maximize Radial Navigation Menu"
           >
@@ -179,7 +200,7 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
                 >
                   <span className="collapsed-field-icon">{item.icon}</span>
                   {isItemActive && <span className="collapsed-field-active-ring" />}
-                  <span className="collapsed-field-tooltip">{item.name}</span>
+                  <span className="collapsed-field-tooltip">{item.name.replace('\n', ' ')}</span>
                 </NavLink>
               );
             })}
@@ -253,7 +274,13 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
           <button
             type="button"
             className="radial-hub"
-            onClick={() => setIsCollapsed && setIsCollapsed(!isCollapsed)}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (setIsCollapsed) {
+                setIsCollapsed(!isCollapsed);
+              }
+            }}
             title={isCollapsed ? "Maximize Radial Menu" : "Collapse Radial Menu"}
             aria-label={isCollapsed ? "Maximize Radial Navigation Menu" : "Collapse Radial Navigation Menu"}
           >
@@ -262,7 +289,7 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
                 {activeItemIndex !== -1 ? navItems[activeItemIndex]?.icon : '🧭'}
               </span>
               <span className="radial-hub-title">
-                {activeItemIndex !== -1 ? navItems[activeItemIndex]?.name : 'Menu'}
+                {activeItemIndex !== -1 ? navItems[activeItemIndex]?.name?.replace('\n', ' ') : 'Menu'}
               </span>
             </div>
             <div
@@ -294,11 +321,14 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
             const y = Math.sin(rad) * radius;
 
             const absAngle = Math.abs(normAngle);
-            const isVisible = absAngle <= 105;
+            // Hide items beyond +/- 76 degrees so they don't wrap around or overlap vertically
+            const isVisible = absAngle <= 76;
 
-            const scale = Math.max(0.65, 1.04 - absAngle / 170);
-            const opacity = isVisible ? Math.max(0.3, 1 - absAngle / 110) : 0;
-            const zIndex = Math.round(200 - absAngle);
+            const scale = Math.max(0.7, 1.05 - absAngle / 150);
+            // Smooth quadratic fade out towards the 76 degree boundary
+            const rawOpacity = Math.max(0, 1 - Math.pow(absAngle / 76, 2.2));
+            const opacity = isVisible ? Math.max(0, Math.min(1, rawOpacity)) : 0;
+            const zIndex = Math.round(150 - absAngle);
 
             const isItemActive = item.path === '/'
               ? location.pathname === '/'
@@ -320,13 +350,19 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
                 onMouseEnter={() => setActiveHover(item.name)}
                 onMouseLeave={() => setActiveHover(null)}
                 onClick={handleNavLinkClick}
-                title={item.name}
+                title={item.name.replace('\n', ' ')}
               >
                 <div className="radial-icon-box">
                   <span className="radial-icon">{item.icon}</span>
                   {isItemActive && <span className="radial-active-dot" />}
                 </div>
-                <span className="nav-link-text radial-label">{item.name}</span>
+                <span className="nav-link-text radial-label">
+                  {item.name.includes('\n')
+                    ? item.name.split('\n').map((line, i) => (
+                        <span key={i} style={{ display: 'block', lineHeight: '1.1' }}>{line}</span>
+                      ))
+                    : item.name}
+                </span>
               </NavLink>
             );
           })}
