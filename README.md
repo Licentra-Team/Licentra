@@ -288,49 +288,14 @@ The backend exposes REST APIs for:
 
 ---
 
-## Screenshots
-
-Add screenshots of:
-
-- Login Page
-- Dashboard
-- Employees
-- Vendors
-- Software
-- Licenses
-- License Assignments
-- Users
-- Audit Logs
-
----
-
-## Future Improvements
-
-Possible enhancements include:
-
-- Email reminders for license expiry
-- Dashboard analytics
-- Export reports to Excel/PDF
-- Multi-factor authentication
-- Azure deployment
-- Notification system
-- Advanced search and filtering
-
----
-
 ## Contributors
 
 Developed by:
 
-- Your Name
-- Team Members
-
-Faculty Guide:
-
-- Guide Name
+- Yuvraj
+- Sarthak Rana
+- Mankaran Saini
+- Aastha Teotia
+- Nikhil Gaurav Tyagi
 
 ---
-
-## License
-
-This project was developed for academic purposes as part of a Bachelor of Technology final-year project.
