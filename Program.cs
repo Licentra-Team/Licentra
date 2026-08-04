@@ -77,14 +77,22 @@ namespace Licentra.API
             {
                 var jwtTokenService = context.HttpContext.RequestServices.GetRequiredService<IJwtTokenService>();
                 var claim = context.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier);
+                
+                Console.WriteLine($"[AUTH SESSION check] Principal identifier claim found: '{claim?.Value}'");
+
                 if (claim != null && int.TryParse(claim.Value, out int userId))
                 {
-                    var requestToken = context.SecurityToken as JwtSecurityToken;
-                    if (requestToken != null)
+                    string authHeader = context.Request.Headers["Authorization"].ToString();
+                    if (!string.IsNullOrEmpty(authHeader) && authHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
                     {
-                        var rawToken = requestToken.RawData;
-                        if (!jwtTokenService.IsTokenActive(userId, rawToken))
+                        var rawToken = authHeader.Substring("Bearer ".Length).Trim();
+                        bool isActive = jwtTokenService.IsTokenActive(userId, rawToken);
+                        
+                        Console.WriteLine($"[AUTH SESSION check] User: {userId}, Token active status: {isActive}");
+
+                        if (!isActive)
                         {
+                            Console.WriteLine($"[AUTH SESSION check] Invalidating session for User: {userId} due to login on another device.");
                             context.Fail("This account has logged in on another device.");
                         }
                     }

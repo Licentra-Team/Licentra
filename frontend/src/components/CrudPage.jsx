@@ -647,6 +647,37 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
     }
   };
 
+  const handleExportExcel = () => {
+    if (processedData.length === 0) return;
+
+    // Header row
+    const headers = displayColumns.map(col => `"${col.label.replace(/"/g, '""')}"`).join(',');
+
+    // Data rows
+    const rows = processedData.map(item =>
+      displayColumns.map(col => {
+        let val = item[col.key];
+        if (val === null || val === undefined) {
+          val = '';
+        } else if (typeof val === 'boolean') {
+          val = val ? 'Active' : 'Inactive';
+        } else {
+          val = String(val);
+        }
+        return `"${val.replace(/"/g, '""')}"`;
+      }).join(',')
+    );
+
+    const csvContent = "data:text/csv;charset=utf-8,\uFEFF" + [headers, ...rows].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `${title.replace(/\s+/g, '_')}_Export.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   const processedData = React.useMemo(() => {
     let result = [...data];
 
@@ -829,11 +860,29 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
     <div className="fade-in">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
         <h2 style={{ fontSize: '1.75rem', fontWeight: 'bold' }}>{title}</h2>
-        {canModify && formFields.length > 0 && (
-          <button onClick={openAddModal} className="btn btn-primary">
-            + Add New
-          </button>
-        )}
+        <div style={{ display: 'flex', gap: '0.75rem' }}>
+          {(isAdmin || isManager) && (
+            <button
+              onClick={handleExportExcel}
+              className="btn btn-secondary"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                padding: '0.6rem 1.25rem',
+                fontWeight: '600'
+              }}
+              title={`Export ${title} to Excel`}
+            >
+              📥 Export Excel
+            </button>
+          )}
+          {canModify && formFields.length > 0 && (
+            <button onClick={openAddModal} className="btn btn-primary">
+              + Add New
+            </button>
+          )}
+        </div>
       </div>
 
       {errorMsg && (
