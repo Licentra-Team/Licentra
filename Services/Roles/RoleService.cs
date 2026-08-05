@@ -1,8 +1,10 @@
-﻿using Licentra.API.DTOs.Roles;
+using Licentra.API.DTOs.Roles;
 using Licentra.API.Exceptions.Custom;
 using Licentra.API.Interfaces.AuditLogs;
 using Licentra.API.Interfaces.Roles;
 using Licentra.API.Models;
+using Licentra.API.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace Licentra.API.Services.Roles
 {
@@ -10,16 +12,21 @@ namespace Licentra.API.Services.Roles
     {
         private readonly IRoleRepository _roleRepository;
         private readonly IAuditLogService _auditLogService;
+        private readonly LicentraDbContext _context;
 
         public RoleService(
             IRoleRepository roleRepository,
-            IAuditLogService auditLogService)
+            IAuditLogService auditLogService,
+            LicentraDbContext context)
         {
             _roleRepository = roleRepository ??
                 throw new ArgumentNullException(nameof(roleRepository));
 
             _auditLogService = auditLogService ??
                 throw new ArgumentNullException(nameof(auditLogService));
+
+            _context = context ??
+                throw new ArgumentNullException(nameof(context));
         }
 
         public async Task<IEnumerable<RoleDto>> GetAllAsync()
@@ -120,6 +127,12 @@ namespace Licentra.API.Services.Roles
 
             if (role == null)
                 return false;
+
+            bool hasUsers = await _context.Users.AnyAsync(u => u.RoleId == roleId);
+            if (hasUsers)
+            {
+                throw new BadRequestException("Cannot delete role: Please reassign all users assigned to this role before deleting.");
+            }
 
             string roleName = role.RoleName;
 

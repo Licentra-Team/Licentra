@@ -458,7 +458,14 @@ const CrudPage = ({ title, endpoint: endpointProp, columns: columnsProp, config 
         }
       });
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Failed to delete record.';
+      let msg = err.response?.data?.message || err.response?.data?.Message || err.response?.data?.title;
+      if (!msg) {
+        if (typeof err.response?.data === 'string' && err.response.data.length < 200) {
+          msg = err.response.data;
+        } else {
+          msg = err.message || 'Failed to delete record. Please check dependencies.';
+        }
+      }
       setToast({ message: msg, type: 'error' });
     } finally {
       setDeleteConfirm({ isOpen: false, item: null });

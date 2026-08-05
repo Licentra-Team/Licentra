@@ -1,8 +1,10 @@
-﻿using Licentra.API.DTOs.Departments;
+using Licentra.API.DTOs.Departments;
 using Licentra.API.Interfaces.AuditLogs;
 using Licentra.API.Interfaces.Departments;
 using Licentra.API.Models;
 using Licentra.API.Exceptions.Custom;
+using Licentra.API.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace Licentra.API.Services.Departments
 {
@@ -10,16 +12,21 @@ namespace Licentra.API.Services.Departments
     {
         private readonly IDepartmentRepository _departmentRepository;
         private readonly IAuditLogService _auditLogService;
+        private readonly LicentraDbContext _context;
 
         public DepartmentService(
             IDepartmentRepository departmentRepository,
-            IAuditLogService auditLogService)
+            IAuditLogService auditLogService,
+            LicentraDbContext context)
         {
             _departmentRepository = departmentRepository ??
                 throw new ArgumentNullException(nameof(departmentRepository));
 
             _auditLogService = auditLogService ??
                 throw new ArgumentNullException(nameof(auditLogService));
+
+            _context = context ??
+                throw new ArgumentNullException(nameof(context));
         }
 
         public async Task<IEnumerable<DepartmentDto>> GetAllAsync()
@@ -116,6 +123,12 @@ namespace Licentra.API.Services.Departments
 
             if (department == null)
                 return false;
+
+            bool hasEmployees = await _context.Employees.AnyAsync(e => e.DepartmentId == departmentId);
+            if (hasEmployees)
+            {
+                throw new BadRequestException("Cannot delete department: Please reassign or delete associated employees first.");
+            }
 
             string departmentName = department.DepartmentName;
 

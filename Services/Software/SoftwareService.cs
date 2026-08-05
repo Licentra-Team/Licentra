@@ -1,7 +1,9 @@
-﻿using Licentra.API.DTOs.Software;
+using Licentra.API.DTOs.Software;
 using Licentra.API.Exceptions.Custom;
 using Licentra.API.Interfaces.AuditLogs;
 using Licentra.API.Interfaces.Software;
+using Licentra.API.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace Licentra.API.Services.Software
 {
@@ -9,16 +11,21 @@ namespace Licentra.API.Services.Software
     {
         private readonly ISoftwareRepository _softwareRepository;
         private readonly IAuditLogService _auditLogService;
+        private readonly LicentraDbContext _context;
 
         public SoftwareService(
             ISoftwareRepository softwareRepository,
-            IAuditLogService auditLogService)
+            IAuditLogService auditLogService,
+            LicentraDbContext context)
         {
             _softwareRepository = softwareRepository ??
                 throw new ArgumentNullException(nameof(softwareRepository));
 
             _auditLogService = auditLogService ??
                 throw new ArgumentNullException(nameof(auditLogService));
+
+            _context = context ??
+                throw new ArgumentNullException(nameof(context));
         }
 
         public async Task<IEnumerable<SoftwareDto>> GetAllAsync()
@@ -156,6 +163,12 @@ namespace Licentra.API.Services.Software
 
             if (software == null)
                 return false;
+
+            bool hasLicenses = await _context.Licenses.AnyAsync(l => l.SoftwareId == softwareId);
+            if (hasLicenses)
+            {
+                throw new BadRequestException("Cannot delete software: Please delete or revoke associated licenses first.");
+            }
 
             string softwareName = $"{software.SoftwareName} {software.Version}";
 

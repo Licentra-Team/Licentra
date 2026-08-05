@@ -3,6 +3,8 @@ using Licentra.API.Exceptions.Custom;
 using Licentra.API.Interfaces.AuditLogs;
 using Licentra.API.Interfaces.Employees;
 using Licentra.API.Models;
+using Licentra.API.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace Licentra.API.Services.Employees
 {
@@ -10,16 +12,21 @@ namespace Licentra.API.Services.Employees
     {
         private readonly IEmployeeRepository _employeeRepository;
         private readonly IAuditLogService _auditLogService;
+        private readonly LicentraDbContext _context;
 
         public EmployeeService(
             IEmployeeRepository employeeRepository,
-            IAuditLogService auditLogService)
+            IAuditLogService auditLogService,
+            LicentraDbContext context)
         {
             _employeeRepository = employeeRepository ??
                 throw new ArgumentNullException(nameof(employeeRepository));
 
             _auditLogService = auditLogService ??
                 throw new ArgumentNullException(nameof(auditLogService));
+
+            _context = context ??
+                throw new ArgumentNullException(nameof(context));
         }
 
         public async Task<IEnumerable<EmployeeDto>> GetAllAsync()
@@ -169,6 +176,27 @@ namespace Licentra.API.Services.Employees
 
             if (employee == null)
                 return false;
+
+            bool hasActiveAssignments = await _context.LicenseAssignments.AnyAsync(la => la.EmployeeId == employeeId && la.ReturnedDate == null);
+            if (hasActiveAssignments)
+            {
+                throw new BadRequestException("First revoke the assigned licenses then delete it from user.");
+            }
+
+            bool hasUser = await _context.Users.AnyAsync(u => u.EmployeeId == employeeId);
+            if (hasUser)
+            {
+                throw new BadRequestException("First remove the user account/role of this employee then delete it.");
+            }
+
+            var historicAssignments = await _context.LicenseAssignments
+                .Where(la => la.EmployeeId == employeeId)
+                .ToListAsync();
+
+            if (historicAssignments.Any())
+            {
+                _context.LicenseAssignments.RemoveRange(historicAssignments);
+            }
 
             string employeeName = $"{employee.FirstName} {employee.LastName}";
 

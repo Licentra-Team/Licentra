@@ -4,6 +4,8 @@ using Licentra.API.Interfaces.AuditLogs;
 using Licentra.API.Interfaces.Users;
 using Licentra.API.Models;
 using Licentra.API.Interfaces.Security;
+using Licentra.API.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace Licentra.API.Services.Users
 {
@@ -12,11 +14,13 @@ namespace Licentra.API.Services.Users
         private readonly IUserRepository _userRepository;
         private readonly IPasswordHasher _passwordHasher;
         private readonly IAuditLogService _auditLogService;
+        private readonly LicentraDbContext _context;
 
         public UserService(
             IUserRepository userRepository,
             IPasswordHasher passwordHasher,
-            IAuditLogService auditLogService)
+            IAuditLogService auditLogService,
+            LicentraDbContext context)
         {
             _userRepository = userRepository ??
                 throw new ArgumentNullException(nameof(userRepository));
@@ -26,6 +30,9 @@ namespace Licentra.API.Services.Users
 
             _auditLogService = auditLogService ??
                 throw new ArgumentNullException(nameof(auditLogService));
+
+            _context = context ??
+                throw new ArgumentNullException(nameof(context));
         }
 
         public async Task<IEnumerable<UserDto>> GetAllAsync()
@@ -175,6 +182,14 @@ namespace Licentra.API.Services.Users
 
             if (user == null)
                 return false;
+
+            bool hasAssignedLicenses = await _context.LicenseAssignments
+                .AnyAsync(la => (la.EmployeeId == user.EmployeeId || la.AssignedByUserId == user.UserId) && la.ReturnedDate == null);
+
+            if (hasAssignedLicenses)
+            {
+                throw new BadRequestException("First revoke the assigned licenses then delete it from user.");
+            }
 
             string username = user.Username;
 

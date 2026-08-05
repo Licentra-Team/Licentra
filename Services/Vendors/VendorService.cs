@@ -1,8 +1,10 @@
-﻿using Licentra.API.DTOs.Vendors;
+using Licentra.API.DTOs.Vendors;
 using Licentra.API.Exceptions.Custom;
 using Licentra.API.Interfaces.AuditLogs;
 using Licentra.API.Interfaces.Vendors;
 using Licentra.API.Models;
+using Licentra.API.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace Licentra.API.Services.Vendors
 {
@@ -10,16 +12,21 @@ namespace Licentra.API.Services.Vendors
     {
         private readonly IVendorRepository _vendorRepository;
         private readonly IAuditLogService _auditLogService;
+        private readonly LicentraDbContext _context;
 
         public VendorService(
             IVendorRepository vendorRepository,
-            IAuditLogService auditLogService)
+            IAuditLogService auditLogService,
+            LicentraDbContext context)
         {
             _vendorRepository = vendorRepository ??
                 throw new ArgumentNullException(nameof(vendorRepository));
 
             _auditLogService = auditLogService ??
                 throw new ArgumentNullException(nameof(auditLogService));
+
+            _context = context ??
+                throw new ArgumentNullException(nameof(context));
         }
 
         public async Task<IEnumerable<VendorDto>> GetAllAsync()
@@ -142,6 +149,12 @@ namespace Licentra.API.Services.Vendors
 
             if (vendor == null)
                 return false;
+
+            bool hasSoftware = await _context.Softwares.AnyAsync(s => s.VendorId == vendorId);
+            if (hasSoftware)
+            {
+                throw new BadRequestException("Cannot delete vendor: Please remove or reassign associated software first.");
+            }
 
             string vendorName = vendor.VendorName;
 

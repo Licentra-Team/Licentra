@@ -1,8 +1,10 @@
-﻿using Licentra.API.DTOs.Licenses;
+using Licentra.API.DTOs.Licenses;
 using Licentra.API.Exceptions.Custom;
 using Licentra.API.Interfaces.AuditLogs;
 using Licentra.API.Interfaces.Licenses;
 using Licentra.API.Models;
+using Licentra.API.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace Licentra.API.Services.Licenses
 {
@@ -10,16 +12,21 @@ namespace Licentra.API.Services.Licenses
     {
         private readonly ILicenseRepository _licenseRepository;
         private readonly IAuditLogService _auditLogService;
+        private readonly LicentraDbContext _context;
 
         public LicenseService(
             ILicenseRepository licenseRepository,
-            IAuditLogService auditLogService)
+            IAuditLogService auditLogService,
+            LicentraDbContext context)
         {
             _licenseRepository = licenseRepository ??
                 throw new ArgumentNullException(nameof(licenseRepository));
 
             _auditLogService = auditLogService ??
                 throw new ArgumentNullException(nameof(auditLogService));
+
+            _context = context ??
+                throw new ArgumentNullException(nameof(context));
         }
 
         public async Task<IEnumerable<LicenseDto>> GetAllAsync()
@@ -186,6 +193,12 @@ namespace Licentra.API.Services.Licenses
 
             if (license == null)
                 return false;
+
+            bool hasAssignments = await _context.LicenseAssignments.AnyAsync(la => la.LicenseId == licenseId);
+            if (hasAssignments)
+            {
+                throw new BadRequestException("Cannot delete license: First revoke all assigned licenses associated with this license key before deleting.");
+            }
 
             string licenseKey = license.LicenseKey;
 
